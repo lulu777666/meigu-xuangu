@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Qullamaggie 选股工具全面单元测试与产物校验"""
 
+import datetime
 import json
 import math
 import os
@@ -184,11 +185,78 @@ class TestSurfingAndCleaning(unittest.TestCase):
         self.assertIsNone(scanner.clean_yahoo_chart_json({"chart": {"result": []}}))
 
 
+class TestNewHelpers(unittest.TestCase):
+    def test_safe_float(self):
+        self.assertEqual(scanner.safe_float(12.5), 12.5)
+        self.assertEqual(scanner.safe_float("3.2"), 3.2)
+        self.assertIsNone(scanner.safe_float(None))
+        self.assertIsNone(scanner.safe_float(True))
+        self.assertIsNone(scanner.safe_float(math.nan))
+        self.assertIsNone(scanner.safe_float(math.inf))
+        self.assertIsNone(scanner.safe_float(-math.inf))
+        self.assertIsNone(scanner.safe_float("not-a-num"))
+
+    def test_has_cjk(self):
+        self.assertTrue(scanner.has_cjk("英伟达"))
+        self.assertTrue(scanner.has_cjk("二倍做多META ETF"))
+        self.assertFalse(scanner.has_cjk("Agility Robotics, Inc."))
+        self.assertFalse(scanner.has_cjk(""))
+        self.assertFalse(scanner.has_cjk(None))
+
+    def test_classify_market_cap(self):
+        self.assertEqual(scanner.classify_market_cap(3.4e12, False), "超大盘")
+        self.assertEqual(scanner.classify_market_cap(200e9, False), "超大盘")
+        self.assertEqual(scanner.classify_market_cap(47.5e9, False), "大盘")
+        self.assertEqual(scanner.classify_market_cap(10e9, False), "大盘")
+        self.assertEqual(scanner.classify_market_cap(4.3e9, False), "中盘")
+        self.assertEqual(scanner.classify_market_cap(2e9, False), "中盘")
+        self.assertEqual(scanner.classify_market_cap(1.5e9, False), "小盘")
+        self.assertEqual(scanner.classify_market_cap(None, False), "")
+        self.assertEqual(scanner.classify_market_cap(0, False), "")
+        self.assertEqual(scanner.classify_market_cap(4e8, True), "ETF")
+        self.assertEqual(scanner.classify_market_cap(None, True), "ETF")
+
+    def test_format_earnings_info(self):
+        now_bj = datetime.datetime(2026, 12, 28, 1, 30, tzinfo=scanner.BJ_TZ)
+        ts_5d = datetime.datetime(2027, 1, 2, 12, 0, tzinfo=scanner.BJ_TZ).timestamp()
+        d_str, soon = scanner.format_earnings_info(ts_5d, now_bj)
+        self.assertEqual(d_str, "2027-01-02")
+        self.assertTrue(soon)
+
+        ts_30d = datetime.datetime(2027, 1, 27, 12, 0, tzinfo=scanner.BJ_TZ).timestamp()
+        d_str2, soon2 = scanner.format_earnings_info(ts_30d, now_bj)
+        self.assertEqual(d_str2, "2027-01-27")
+        self.assertFalse(soon2)
+
+        ts_past = datetime.datetime(2026, 12, 20, 12, 0, tzinfo=scanner.BJ_TZ).timestamp()
+        d_str3, soon3 = scanner.format_earnings_info(ts_past, now_bj)
+        self.assertEqual(d_str3, "2026-12-20")
+        self.assertFalse(soon3)
+
+        self.assertEqual(scanner.format_earnings_info(None, now_bj), ("", False))
+        self.assertEqual(scanner.format_earnings_info(0, now_bj), ("", False))
+        self.assertEqual(scanner.format_earnings_info(math.nan, now_bj), ("", False))
+
+    def test_etf_cn_profile_and_picker(self):
+        txt = scanner.build_etf_cn_profile("METU", "二倍做多META ETF-Direxion", "Direxion Daily META Bull 2X ETF", "2倍做多ETF", 401210679)
+        self.assertIn("二倍做多META ETF-Direxion", txt)
+        self.assertIn("$4.0亿", txt)
+        self.assertIn("2倍做多ETF", txt)
+        self.assertIn("损耗风险", txt)
+
+        rows = [
+            {"SECUCODE": "S.HK", "SECURITY_NAME_ABBR": "Wrong"},
+            {"SECUCODE": "S.N", "SECURITY_NAME_ABBR": "SentinelOne Inc-A"},
+        ]
+        picked = scanner._pick_em_f10_row(rows, "S", "N")
+        self.assertEqual(picked["SECUCODE"], "S.N")
+
+
 class TestHtmlReportAndJs(unittest.TestCase):
     def test_html_build_and_js_syntax(self):
         bars = make_bars([100 + i * 0.8 for i in range(65)])
         meta = {
-            "scan_time_bj": "2026-12-28 01:10",
+            "scan_time_bj": "2026-12-28 01:40",
             "latest_bar_date": "2026-12-24",
             "min_price": 5.0,
             "min_avg_vol": 500000,
@@ -197,7 +265,7 @@ class TestHtmlReportAndJs(unittest.TestCase):
             "effective_min_adr": 4.0,
             "relaxed_adr": False,
             "universe_count": 1500,
-            "total_hits": 1,
+            "total_hits": 2,
             "markets": [scanner.analyze_market_light("QQQ", "纳指100", bars)],
         }
         item = {
@@ -205,7 +273,21 @@ class TestHtmlReportAndJs(unittest.TestCase):
             "exchange_sym": "NASDAQ:TEST",
             "name": "Test Corp",
             "type": "stock",
+            "is_fund": False,
+            "market_cap": 4320000000.0,
+            "cap_tier": "中盘",
+            "pe_ttm": 28.5,
+            "rev_yoy": 35.2,
+            "next_earnings": "2027-01-05",
+            "earnings_soon": True,
             "sector_zh": "电子科技",
+            "cn_name": "测试科技",
+            "cn_org_name": "测试科技有限公司",
+            "cn_industry": "半导体产品",
+            "cn_profile": "测试科技是一家领先的半导体公司。",
+            "found_date": "2015-03",
+            "emp_num": 1200,
+            "country": "United States 美国",
             "last_close": 151.2,
             "day_chg_pct": 1.5,
             "dollar_vol": 100000000,
@@ -232,10 +314,41 @@ class TestHtmlReportAndJs(unittest.TestCase):
             "sma50": scanner.compute_sma_series(bars, 50),
             "vol_ma20": 1000000,
         }
-        html = scanner.build_html_report(meta, [item])
+        etf_item = dict(
+            item,
+            symbol="METU",
+            exchange_sym="NASDAQ:METU",
+            name="Direxion Daily META Bull 2X ETF",
+            type="fund",
+            is_fund=True,
+            market_cap=401210679.0,
+            cap_tier="ETF",
+            leverage_tag="2倍做多ETF",
+            cn_name="二倍做多META ETF-Direxion",
+            cn_org_name="二倍做多META ETF-Direxion",
+            cn_industry="ETF/指数基金",
+            cn_profile="ETF说明",
+            score=70.0,
+        )
+        html = scanner.build_html_report(meta, [item, etf_item])
         self.assertNotIn("\\$2,000万", html)
         self.assertIn("成交额≥$2,000万", html)
         self.assertIn("renderHeader();", html)
+        # 已移除距10EMA 与英文 Yahoo 链接
+        self.assertNotIn("距10EMA", html)
+        self.assertNotIn("finance.yahoo.com", html)
+        # 已加入市值/基金规模、中文详情弹窗、动态序号与中文外链
+        self.assertIn("总市值", html)
+        self.assertIn("基金规模", html)
+        self.assertIn("market_cap_desc", html)
+        self.assertIn("market_cap_asc", html)
+        self.assertIn("rank-badge", html)
+        self.assertIn("公司中文详情", html)
+        self.assertIn('id="detailModal"', html)
+        self.assertIn("quote.eastmoney.com/us/", html)
+        self.assertIn("xueqiu.com/S/", html)
+        self.assertIn("cn.tradingview.com/symbols/", html)
+        self.assertIn("Cache-Control", html)
         # colorToggle 必须调用 renderHeader()
         m_ct = re.search(r'getElementById\("colorToggle"\)\.addEventListener\("click",.*?renderHeader\(\);', html, re.S)
         self.assertIsNotNone(m_ct, "colorToggle must refresh header market lights")
@@ -244,6 +357,8 @@ class TestHtmlReportAndJs(unittest.TestCase):
         self.assertIsNotNone(m_data)
         parsed = json.loads(m_data.group(1).replace("<\\/", "</"))
         self.assertEqual(parsed["items"][0]["symbol"], "TEST")
+        self.assertEqual(parsed["items"][0]["cn_name"], "测试科技")
+        self.assertEqual(parsed["items"][1]["is_fund"], True)
 
         scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
         self.assertEqual(len(scripts), 1)
@@ -257,6 +372,49 @@ class TestHtmlReportAndJs(unittest.TestCase):
                 self.assertEqual(rc.returncode, 0, rc.stderr)
             finally:
                 os.unlink(tpath)
+
+            # 实际执行 JS 侧排序（缺失值垫底）、fmtCap、hasCjk 与序号重排验证
+            js_test = r"""
+const assert = require("assert");
+const fmtCapMatch = SRC.match(/function fmtCap\(v\)\s*\{[\s\S]*?\n  \}/);
+const hasCjkMatch = SRC.match(/function hasCjk\(s\)\s*\{[\s\S]*?\n  \}/);
+const dispMatch = SRC.match(/function getDisplayCompName\(it\)\s*\{[\s\S]*?\n  \}/);
+const sortMatch = SRC.match(/list\.sort\(function\(a, b\)\s*\{[\s\S]*?\n    \}\);/);
+assert(fmtCapMatch && hasCjkMatch && dispMatch && sortMatch, "failed to extract JS helpers");
+eval(fmtCapMatch[0] + "\n" + hasCjkMatch[0] + "\n" + dispMatch[0]);
+assert.strictEqual(fmtCap(null), "暂无");
+assert.strictEqual(fmtCap(0), "暂无");
+assert.strictEqual(fmtCap(3.4e12), "$3.40万亿");
+assert.strictEqual(fmtCap(1.5e11), "$1500亿");
+assert.strictEqual(fmtCap(4.32e9), "$43.2亿");
+assert.strictEqual(fmtCap(5.2e7), "$5200万");
+assert.strictEqual(getDisplayCompName({symbol:"NVDA", cn_name:"英伟达", name:"NVIDIA"}), "英伟达 · NVIDIA");
+assert.strictEqual(getDisplayCompName({symbol:"AGLT", cn_name:"Agility Robotics Inc", name:"Agility Robotics, Inc."}), "Agility Robotics, Inc.");
+
+function runSort(arr, sortKey) {
+  const list = arr.slice();
+  const state = { sort: sortKey };
+  eval(sortMatch[0]);
+  return list.map((x, idx) => "#" + (idx + 1) + ":" + x.symbol);
+}
+const sample = [
+  { symbol: "MISS", market_cap: null, score: 90 },
+  { symbol: "BIG", market_cap: 5e11, score: 70 },
+  { symbol: "ZERO", market_cap: 0, score: 85 },
+  { symbol: "MID", market_cap: 5e9, score: 80 },
+  { symbol: "SMALL", market_cap: 8e8, score: 75 },
+];
+assert.deepStrictEqual(runSort(sample, "market_cap_desc"), ["#1:BIG", "#2:MID", "#3:SMALL", "#4:MISS", "#5:ZERO"]);
+assert.deepStrictEqual(runSort(sample, "market_cap_asc"), ["#1:SMALL", "#2:MID", "#3:BIG", "#4:MISS", "#5:ZERO"]);
+assert.deepStrictEqual(runSort(sample, "score"), ["#1:MISS", "#2:ZERO", "#3:MID", "#4:SMALL", "#5:BIG"]);
+console.log("JS_BEHAVIOR_OK");
+"""
+            node_run = subprocess.run(
+                ["node", "-e", "const SRC = " + json.dumps(scripts[0]) + ";\n" + js_test],
+                capture_output=True, text=True
+            )
+            self.assertEqual(node_run.returncode, 0, node_run.stderr)
+            self.assertIn("JS_BEHAVIOR_OK", node_run.stdout)
 
         # NaN 必须被拒绝
         bad_item = dict(item, adr_pct=math.nan)

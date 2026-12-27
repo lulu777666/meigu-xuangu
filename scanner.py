@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -177,6 +178,93 @@ SECTOR_ZH_MAP: Dict[str, str] = {
 }
 
 
+def safe_float(val: Any) -> Optional[float]:
+    """安全将值转为有限浮点数，None/NaN/Inf/异常统一返回 None"""
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        f = float(val)
+    except (ValueError, TypeError):
+        return None
+    if math.isnan(f) or math.isinf(f):
+        return None
+    return f
+
+
+def has_cjk(text: str) -> bool:
+    """判断文本是否包含中文汉字"""
+    return bool(re.search(r"[\u4e00-\u9fff]", str(text or "")))
+
+
+def classify_market_cap(cap: Optional[float], is_fund: bool) -> str:
+    """按美股常见口径划分市值/规模档位"""
+    if is_fund:
+        return "ETF"
+    c = safe_float(cap)
+    if c is None or c <= 0:
+        return ""
+    if c >= 200_000_000_000.0:
+        return "超大盘"
+    if c >= 10_000_000_000.0:
+        return "大盘"
+    if c >= 2_000_000_000.0:
+        return "中盘"
+    return "小盘"
+
+
+def format_earnings_info(ts: Optional[float], now_bj: datetime.datetime) -> Tuple[str, bool]:
+    """将下次财报 Unix 时间戳转为北京时间日期，并判断是否处于 14 天内"""
+    t = safe_float(ts)
+    if t is None or t <= 946684800 or t > 4102444800:
+        return "", False
+    try:
+        dt = datetime.datetime.fromtimestamp(t, tz=BJ_TZ)
+    except (OSError, OverflowError, ValueError):
+        return "", False
+    days = (dt.date() - now_bj.date()).days
+    return dt.strftime("%Y-%m-%d"), (0 <= days <= 14)
+
+
+def fmt_cap_zh(cap: Optional[float]) -> str:
+    """Python 侧格式化美元市值/基金规模，用于 ETF 自动中文说明"""
+    v = safe_float(cap)
+    if v is None or v <= 0:
+        return ""
+    if v >= 1e12:
+        return f"${v / 1e12:.2f}万亿"
+    if v >= 1e11:
+        return f"${v / 1e8:.0f}亿"
+    if v >= 1e8:
+        return f"${v / 1e8:.1f}亿"
+    if v >= 1e4:
+        return f"${v / 1e4:.0f}万"
+    return f"${round(v)}"
+
+
+def build_etf_cn_profile(
+    symbol: str,
+    cn_name: str,
+    en_name: str,
+    leverage_tag: str,
+    market_cap: Optional[float],
+) -> str:
+    """为缺乏 F10 简介的美股 ETF / ETN 生成清晰中文说明"""
+    display = cn_name if (cn_name and has_cjk(cn_name)) else (en_name or symbol)
+    size_txt = fmt_cap_zh(market_cap)
+    parts = [f"「{display}」（代码：{symbol}）是一只在美国交易所挂牌交易的基金/票据（ETF/ETN）。"]
+    if size_txt:
+        parts.append(f"当前基金规模约 {size_txt}。")
+    if leverage_tag:
+        parts.append(
+            f"该标的属于【{leverage_tag}】，通常按日追踪标的资产涨跌幅的相应倍数，"
+            "波动幅度显著高于正股，且震荡行情中存在复利/波动损耗风险，更适合短线波段快进快出，不宜长期死拿。"
+        )
+    else:
+        parts.append("该基金追踪一篮子股票或特定指数，可像普通股票一样在交易时段直接买入做多，分散单一公司风险。")
+    parts.append("如需查看实时持仓、费率或更多行情，可点击下方「东方财富中文行情」或「雪球中文讨论」。")
+    return "".join(parts)
+
+
 def http_post_json(url: str, payload: Dict[str, Any], timeout: int = 25) -> Any:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
@@ -214,6 +302,8 @@ def fetch_us_universe(
             "type", "subtype", "sector",
             "Perf.1M", "Perf.3M", "Perf.6M",
             "SMA50", "EMA10", "EMA20", "ATR",
+            "aum", "industry", "price_earnings_ttm",
+            "earnings_release_next_date", "total_revenue_yoy_growth_ttm",
         ],
         "sort": {"sortBy": "Value.Traded", "sortOrder": "desc"},
         "range": [0, 3500],
@@ -223,7 +313,7 @@ def fetch_us_universe(
     rows: List[Dict[str, Any]] = []
     for item in resp.get("data", []):
         d = item.get("d", [])
-        if len(d) < 18:
+        if len(d) < 23:
             continue
         sym = str(d[0] or "").upper()
         if not sym:
@@ -232,22 +322,27 @@ def fetch_us_universe(
             "symbol": sym,
             "exchange_sym": str(item.get("s") or sym),
             "name": str(d[1] or sym),
-            "close": d[2],
-            "change": d[3],
-            "volume": d[4],
-            "avg_vol_30d": d[5],
-            "dollar_vol": float(d[6] or 0.0),
-            "market_cap": d[7],
+            "close": safe_float(d[2]),
+            "change": safe_float(d[3]),
+            "volume": safe_float(d[4]),
+            "avg_vol_30d": safe_float(d[5]),
+            "dollar_vol": float(safe_float(d[6]) or 0.0),
+            "market_cap": safe_float(d[7]),
             "type": str(d[8] or ""),
             "subtype": str(d[9] or ""),
             "sector": str(d[10] or ""),
-            "perf_1m": d[11],
-            "perf_3m": d[12],
-            "perf_6m": d[13],
-            "sma50_tv": d[14],
-            "ema10_tv": d[15],
-            "ema20_tv": d[16],
-            "atr_tv": d[17],
+            "perf_1m": safe_float(d[11]),
+            "perf_3m": safe_float(d[12]),
+            "perf_6m": safe_float(d[13]),
+            "sma50_tv": safe_float(d[14]),
+            "ema10_tv": safe_float(d[15]),
+            "ema20_tv": safe_float(d[16]),
+            "atr_tv": safe_float(d[17]),
+            "aum": safe_float(d[18]),
+            "industry": str(d[19] or ""),
+            "pe_ttm": safe_float(d[20]),
+            "next_earnings_ts": safe_float(d[21]),
+            "rev_yoy": safe_float(d[22]),
         })
     print(
         f"[1/3] 全美股活跃池获取成功：共匹配 {total} 只（拉取 {len(rows)} 只，"
@@ -486,6 +581,166 @@ def load_or_fetch_klines(
     return cached_data
 
 
+def _pick_em_f10_row(rows: List[Dict[str, Any]], sym: str, ex_suffix: str) -> Optional[Dict[str, Any]]:
+    """从东方财富 F10 批量返回中按交易所后缀优先精确匹配"""
+    if not rows:
+        return None
+    target_code = f"{sym}.{ex_suffix}" if ex_suffix else ""
+    if target_code:
+        for r in rows:
+            if str(r.get("SECUCODE") or "").upper() == target_code:
+                return r
+    for r in rows:
+        sc = str(r.get("SECUCODE") or "").upper()
+        if sc.endswith((".O", ".N", ".A")):
+            return r
+    return rows[0]
+
+
+def _fetch_em_etf_cn_name(sym: str, ex_name: str) -> str:
+    """使用东方财富 push2 接口为 ETF / 未命中个股获取中文名称"""
+    ex_to_mkt = {"NASDAQ": "105", "NYSE": "106", "AMEX": "107"}
+    pref = ex_to_mkt.get(ex_name.upper(), "105")
+    order = [pref] + [m for m in ("105", "106", "107") if m != pref]
+    for mkt in order:
+        url = (
+            f"https://push2.eastmoney.com/api/qt/stock/get?"
+            f"secid={mkt}.{urllib.parse.quote(sym)}&fields=f57,f58,f116,f127"
+        )
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8-sig", errors="ignore"))
+            row = data.get("data") or {}
+            name = str(row.get("f58") or "").strip()
+            if name and name != "-" and str(row.get("f57") or "").upper() == sym.upper():
+                return name
+        except Exception:
+            continue
+    return ""
+
+
+def fetch_cn_profiles(
+    items_meta: List[Dict[str, Any]],
+    force_refresh: bool = False,
+) -> Dict[str, Dict[str, Any]]:
+    """批量获取美股中文简称、中文细分行业与中文公司概况（带北京时间当日缓存与容错）"""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    today_str = datetime.datetime.now(BJ_TZ).strftime("%Y-%m-%d")
+    cache_path = os.path.join(CACHE_DIR, f"cn_profiles_{today_str}.json")
+
+    profiles: Dict[str, Dict[str, Any]] = {}
+    if not force_refresh and os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                profiles = loaded
+        except Exception:
+            profiles = {}
+
+    missing = [m for m in items_meta if m["symbol"] not in profiles]
+    if not missing:
+        return profiles
+
+    ex_suffix_map = {"NASDAQ": "O", "NYSE": "N", "AMEX": "A"}
+    cols = (
+        "SECUCODE,SECURITY_CODE,SECURITY_NAME_ABBR,ORG_NAME,BELONG_INDUSTRY,"
+        "FOUND_DATE,BELONG_MARKET,EMP_NUM,COUNTRY,ORG_WEB,ORG_PROFILE"
+    )
+    meta_by_sym = {m["symbol"]: m for m in missing}
+    missing_syms = [m["symbol"] for m in missing]
+    f10_hits = 0
+
+    for i in range(0, len(missing_syms), 50):
+        batch = missing_syms[i:i + 50]
+        in_list = ",".join('"' + s.replace('"', "") + '"' for s in batch)
+        flt = urllib.parse.quote(f"(SECURITY_CODE in ({in_list}))")
+        url = (
+            "https://datacenter.eastmoney.com/securities/api/data/v1/get?"
+            f"reportName=RPT_USF10_INFO_ORGPROFILE&columns={cols}&pageSize=200&filter={flt}"
+        )
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8-sig", errors="ignore"))
+            rows = (data.get("result") or {}).get("data") or []
+            grouped: Dict[str, List[Dict[str, Any]]] = {}
+            for r in rows:
+                sc = str(r.get("SECURITY_CODE") or "").upper()
+                if sc:
+                    grouped.setdefault(sc, []).append(r)
+
+            for sym in batch:
+                cand_rows = grouped.get(sym.upper())
+                if not cand_rows:
+                    continue
+                ex_name = str(meta_by_sym[sym].get("exchange_sym") or "").split(":")[0].upper()
+                chosen = _pick_em_f10_row(cand_rows, sym.upper(), ex_suffix_map.get(ex_name, ""))
+                if not chosen:
+                    continue
+                prof_txt = re.sub(r"\s+", " ", str(chosen.get("ORG_PROFILE") or "")).strip()
+                emp_raw = chosen.get("EMP_NUM")
+                emp_val: Any = ""
+                if emp_raw is not None and str(emp_raw).strip() != "":
+                    try:
+                        emp_val = int(float(emp_raw))
+                    except (ValueError, TypeError):
+                        emp_val = str(emp_raw).strip()
+                profiles[sym] = {
+                    "cn_abbr": str(chosen.get("SECURITY_NAME_ABBR") or "").strip(),
+                    "cn_org_name": str(chosen.get("ORG_NAME") or "").strip(),
+                    "cn_industry": str(chosen.get("BELONG_INDUSTRY") or "").strip(),
+                    "cn_profile": prof_txt,
+                    "found_date": str(chosen.get("FOUND_DATE") or "").strip(),
+                    "emp_num": emp_val,
+                    "country": str(chosen.get("COUNTRY") or "").strip(),
+                }
+                f10_hits += 1
+        except Exception as exc:
+            print(f"[警告] 获取东方财富 F10 中文简介失败（批次 {i // 50 + 1}）：{exc}")
+
+    # 第二步：对未命中的标的（主要是 ETF / ETN）查 push2 获取中文名称
+    still_missing = [m for m in missing if m["symbol"] not in profiles]
+    etf_hits = 0
+    if still_missing:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            fut_map = {}
+            for m in still_missing:
+                ex_name = str(m.get("exchange_sym") or "").split(":")[0].upper()
+                fut_map[ex.submit(_fetch_em_etf_cn_name, m["symbol"], ex_name)] = m
+            for fut in as_completed(fut_map):
+                m = fut_map[fut]
+                sym = m["symbol"]
+                try:
+                    cn_abbr = fut.result()
+                except Exception:
+                    cn_abbr = ""
+                if cn_abbr:
+                    etf_hits += 1
+                    profiles[sym] = {
+                        "cn_abbr": cn_abbr,
+                        "cn_org_name": cn_abbr,
+                        "cn_industry": "ETF/指数基金" if m.get("type") == "fund" else "",
+                        "cn_profile": "",
+                        "found_date": "",
+                        "emp_num": "",
+                        "country": "",
+                    }
+
+    print(
+        f"      中文资料同步完成：F10个股详情命中 {f10_hits} 只，"
+        f"ETF/兜底中文名命中 {etf_hits} 只（总计覆盖 {len([m for m in items_meta if m['symbol'] in profiles])}/{len(items_meta)} 只）"
+    )
+    try:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(profiles, f, ensure_ascii=False)
+    except Exception as exc:
+        print(f"[警告] 写入中文资料缓存失败：{exc}")
+
+    return profiles
+
+
 def compute_ema_series(bars: List[Dict[str, Any]], period: int) -> List[Optional[float]]:
     """计算指数移动平均线 EMA"""
     out: List[Optional[float]] = []
@@ -658,6 +913,9 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Qullamaggie 原版美股动量选股报告</title>
 <style>
   :root, html[data-theme="dark"] {
@@ -910,6 +1168,17 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
   .card.is-fav { border-color: #f59e0b; box-shadow: 0 0 0 1px rgba(245,158,11,0.35); }
   .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .sym-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 28px; height: 22px; padding: 0 6px;
+    border-radius: 6px; font-size: 12px; font-weight: 800;
+    background: rgba(59, 130, 246, 0.2);
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    color: #93c5fd;
+  }
+  html[data-theme="light"] .rank-badge {
+    background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8;
+  }
   .sym { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; color: var(--text); }
   .star-btn {
     border: 1px solid var(--border);
@@ -1042,12 +1311,54 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     padding: 9px 14px; background: var(--card-soft); border-top: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .nav-group { display: flex; gap: 6px; align-items: center; }
+  .nav-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+  /* 公司中文详情弹窗（层级高于 K 线弹窗） */
+  .detail-modal {
+    position: fixed; inset: 0; z-index: 250; background: rgba(0, 0, 0, 0.78);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .detail-modal.open { display: flex; }
+  .detail-card {
+    background: var(--card); width: 100%; max-width: 680px; max-height: 88vh;
+    border-radius: 14px; border: 1px solid var(--border); overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: 0 18px 48px rgba(0,0,0,0.48);
+  }
+  .detail-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    padding: 13px 16px; background: #0b1119; color: #fff;
+  }
+  .detail-title { font-size: 17px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+  .detail-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; word-break: break-word; }
+  .detail-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .detail-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .detail-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .d-cell {
+    background: var(--card-soft); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .d-lbl { font-size: 11px; color: var(--muted); }
+  .d-val { font-size: 13px; font-weight: 700; color: var(--text); word-break: break-word; }
+  .d-val.warn { color: #fbbf24; }
+  html[data-theme="light"] .d-val.warn { color: #b45309; }
+  .detail-section-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
+  .detail-profile {
+    background: var(--card-soft); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 12px; font-size: 13.5px; line-height: 1.75;
+    color: var(--text); white-space: pre-wrap; word-break: break-word;
+  }
+  .detail-foot {
+    padding: 10px 14px; background: var(--card-soft); border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 7px;
+  }
 
   @media (max-width: 820px) {
     .grid { grid-template-columns: 1fr; }
     .market-bar { grid-template-columns: 1fr; }
     .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .title { font-size: 17px; }
     .search-input { width: 100%; margin-left: 0; flex: 1 1 140px; }
     .chart-wrap { height: 222px; }
@@ -1088,8 +1399,10 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
         <option value="perf_3m">排序：3个月涨幅</option>
         <option value="perf_6m">排序：6个月涨幅</option>
         <option value="dollar_vol">排序：美股日成交额</option>
+        <option value="market_cap_desc">排序：总市值 从大到小</option>
+        <option value="market_cap_asc">排序：总市值 从小到大</option>
       </select>
-      <input class="search-input" id="searchInput" type="search" placeholder="搜代码/名称 如 NVDA">
+      <input class="search-input" id="searchInput" type="search" placeholder="搜代码/中文名/行业">
     </div>
   </div>
 </div>
@@ -1139,6 +1452,27 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
       </div>
       <div class="nav-group" id="modalLinks"></div>
     </div>
+  </div>
+</div>
+
+<div class="detail-modal" id="detailModal" role="dialog" aria-modal="true">
+  <div class="detail-card">
+    <div class="detail-head">
+      <div class="modal-title-wrap">
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-sub" id="detailSub"></div>
+        <div class="detail-badges" id="detailBadges"></div>
+      </div>
+      <button class="modal-close" id="detailClose" type="button">关闭</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-grid" id="detailGrid"></div>
+      <div>
+        <div class="detail-section-title">主营业务与公司概况（中文）</div>
+        <div class="detail-profile" id="detailProfile"></div>
+      </div>
+    </div>
+    <div class="detail-foot" id="detailLinks"></div>
   </div>
 </div>
 
@@ -1230,6 +1564,25 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     if (v >= 1e4) return "$" + (v / 1e4).toFixed(0) + "万";
     return "$" + Math.round(v);
   }
+  function fmtCap(v) {
+    if (v === null || v === undefined || isNaN(v) || v <= 0) return "暂无";
+    if (v >= 1e12) return "$" + (v / 1e12).toFixed(2) + "万亿";
+    if (v >= 1e11) return "$" + (v / 1e8).toFixed(0) + "亿";
+    if (v >= 1e8) return "$" + (v / 1e8).toFixed(1) + "亿";
+    if (v >= 1e4) return "$" + (v / 1e4).toFixed(0) + "万";
+    return "$" + Math.round(v);
+  }
+  function hasCjk(s) {
+    return /[\u4e00-\u9fff]/.test(String(s || ""));
+  }
+  function getDisplayCompName(it) {
+    var cn = String(it.cn_name || "").trim();
+    var en = String(it.name || "").trim();
+    if (cn && hasCjk(cn) && cn !== en) {
+      return en ? (cn + " · " + en) : cn;
+    }
+    return en || cn || it.symbol;
+  }
   function fmtPrice(v) {
     if (v === null || v === undefined || isNaN(v)) return "-";
     return v >= 100 ? v.toFixed(2) : (v >= 10 ? v.toFixed(2) : v.toFixed(3));
@@ -1278,12 +1631,10 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
   function buildLinksHtml(it, compact) {
     var tvSym = encodeURIComponent(it.exchange_sym || it.symbol);
     var tvUrl = "https://cn.tradingview.com/chart/?symbol=" + tvSym;
-    var yfSym = encodeURIComponent((it.symbol || "").replace(/\./g, "-"));
-    var yfUrl = "https://finance.yahoo.com/quote/" + yfSym + "/";
     var s = compact ? ' style="flex:0 0 auto;"' : '';
     return '<a class="act-btn tv" href="' + tvUrl + '" target="_blank" rel="noopener"' + s + '>📈 TradingView 实时K线</a>' +
       '<button class="act-btn copy-btn" type="button" data-copy="' + esc(it.symbol) + '"' + s + '>📋 复制代码</button>' +
-      '<a class="act-btn" href="' + yfUrl + '" target="_blank" rel="noopener"' + s + '>📰 财报/详情</a>';
+      '<button class="act-btn detail-btn" type="button" data-sym="' + esc(it.symbol) + '"' + s + '>🏢 公司中文详情</button>';
   }
 
   function renderHeader() {
@@ -1388,7 +1739,14 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
       if (state.hideLev && it.leverage_tag) return false;
       if (state.hideBtc && it.btc_high_corr) return false;
       if (q) {
-        var hay = (it.symbol + " " + (it.name || "") + " " + (it.sector_zh || "")).toUpperCase();
+        var hay = (
+          it.symbol + " " +
+          (it.name || "") + " " +
+          (it.cn_name || "") + " " +
+          (it.cn_org_name || "") + " " +
+          (it.cn_industry || "") + " " +
+          (it.sector_zh || "")
+        ).toUpperCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
@@ -1396,6 +1754,14 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
 
     list.sort(function(a, b) {
       var k = state.sort;
+      if (k === "market_cap_desc" || k === "market_cap_asc") {
+        var avCap = (a.market_cap !== null && a.market_cap !== undefined && !isNaN(a.market_cap) && a.market_cap > 0) ? a.market_cap : null;
+        var bvCap = (b.market_cap !== null && b.market_cap !== undefined && !isNaN(b.market_cap) && b.market_cap > 0) ? b.market_cap : null;
+        if (avCap === null && bvCap === null) return 0;
+        if (avCap === null) return 1;
+        if (bvCap === null) return -1;
+        return k === "market_cap_desc" ? (bvCap - avCap) : (avCap - bvCap);
+      }
       var av = (a[k] === null || a[k] === undefined) ? -999999 : a[k];
       var bv = (b[k] === null || b[k] === undefined) ? -999999 : b[k];
       return bv - av;
@@ -1599,19 +1965,26 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
         var ct = (it.btc_corr !== null && it.btc_corr !== undefined) ? " r=" + it.btc_corr.toFixed(2) : "";
         tags.push('<span class="tag tag-purple">🔗 BTC高联动' + ct + '</span>');
       }
-      if (it.sector_zh) {
-        tags.push('<span class="tag tag-gray">' + esc(it.sector_zh) + '</span>');
+      var indLabel = it.cn_industry || it.sector_zh;
+      if (indLabel) {
+        tags.push('<span class="tag tag-gray">' + esc(indLabel) + '</span>');
       }
+
+      var capLabel = it.is_fund ? "基金规模" : "总市值";
+      var capText = (it.market_cap !== null && it.market_cap !== undefined && !isNaN(it.market_cap) && it.market_cap > 0)
+        ? (fmtCap(it.market_cap) + (it.cap_tier ? " · " + it.cap_tier : ""))
+        : "暂无";
 
       var cardCls = "card" + (it.leverage_tag ? " is-leveraged" : "") + (fav ? " is-fav" : "");
       return '<article class="' + cardCls + '">' +
         '<div class="card-head">' +
           '<div>' +
             '<div class="sym-line">' +
+              '<span class="rank-badge">#' + (idx + 1) + '</span>' +
               '<span class="sym">' + esc(it.symbol) + '</span>' +
               '<button type="button" class="star-btn' + (fav ? " on" : "") + '" data-star="' + esc(it.symbol) + '">' + (fav ? "★ 已自选" : "☆ 自选") + '</button>' +
             '</div>' +
-            '<div class="comp-name">' + esc(it.name) + '</div>' +
+            '<div class="comp-name">' + esc(getDisplayCompName(it)) + '</div>' +
           '</div>' +
           '<div class="price-box">' +
             '<div class="price">$' + fmtPrice(it.last_close) + '</div>' +
@@ -1630,7 +2003,7 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
           '<div class="m-item"><span class="m-lbl">3个月涨幅</span><span class="m-val ' + ((it.perf_3m || 0) >= 0 ? "up" : "down") + '">' + fmtPct(it.perf_3m) + '</span></div>' +
           '<div class="m-item"><span class="m-lbl">6个月涨幅</span><span class="m-val ' + ((it.perf_6m || 0) >= 0 ? "up" : "down") + '">' + fmtPct(it.perf_6m) + '</span></div>' +
           '<div class="m-item"><span class="m-lbl">美股日成交额</span><span class="m-val">' + fmtMoney(it.dollar_vol) + '</span></div>' +
-          '<div class="m-item"><span class="m-lbl">距10EMA</span><span class="m-val">' + fmtPct(it.dist_ema10) + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">' + capLabel + '</span><span class="m-val">' + esc(capText) + '</span></div>' +
         '</div>' +
         '<div class="action-bar">' + buildLinksHtml(it, false) + '</div>' +
       '</article>';
@@ -1654,7 +2027,113 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
         copyText(sym, "已复制 " + sym + "，去币安搜索粘贴即可");
       });
     });
+
+    Array.prototype.forEach.call(grid.querySelectorAll(".detail-btn"), function(btn) {
+      btn.addEventListener("click", function() {
+        openDetailBySym(btn.getAttribute("data-sym"));
+      });
+    });
   }
+
+  // 公司中文详情弹窗
+  var detailModal = document.getElementById("detailModal");
+  var detailTitle = document.getElementById("detailTitle");
+  var detailSub = document.getElementById("detailSub");
+  var detailBadges = document.getElementById("detailBadges");
+  var detailGrid = document.getElementById("detailGrid");
+  var detailProfile = document.getElementById("detailProfile");
+  var detailLinks = document.getElementById("detailLinks");
+
+  function openDetailBySym(sym) {
+    var it = null;
+    for (var i = 0; i < ITEMS.length; i++) {
+      if (ITEMS[i].symbol === sym) { it = ITEMS[i]; break; }
+    }
+    if (!it) return;
+    var rankPos = -1;
+    for (var j = 0; j < currentList.length; j++) {
+      if (currentList[j].symbol === sym) { rankPos = j; break; }
+    }
+    var prefix = rankPos >= 0 ? ("#" + (rankPos + 1) + " ") : "";
+    var cnMain = (it.cn_org_name && hasCjk(it.cn_org_name))
+      ? it.cn_org_name
+      : ((it.cn_name && hasCjk(it.cn_name)) ? it.cn_name : it.name);
+    detailTitle.textContent = prefix + it.symbol + " · " + cnMain;
+    var subParts = [];
+    if (it.name && it.name !== cnMain) subParts.push(it.name);
+    if (it.country) subParts.push(it.country);
+    detailSub.textContent = subParts.join(" ｜ ");
+
+    var bHtml = [];
+    if (it.leverage_tag) {
+      bHtml.push('<span class="tag tag-red">🔴 ' + esc(it.leverage_tag) + '</span>');
+    }
+    if (it.cap_tier) {
+      bHtml.push('<span class="tag tag-blue">' + esc(it.cap_tier) + '</span>');
+    }
+    if (it.earnings_soon) {
+      bHtml.push('<span class="tag tag-amber">⚠️ 临近财报（' + esc(it.next_earnings) + '）</span>');
+    }
+    detailBadges.innerHTML = bHtml.join("");
+
+    var capLabel = it.is_fund ? "基金规模" : "总市值";
+    var capVal = (it.market_cap && it.market_cap > 0)
+      ? (fmtCap(it.market_cap) + (it.cap_tier ? "（" + it.cap_tier + "）" : ""))
+      : "暂无";
+    var indVal = it.cn_industry || it.sector_zh || "暂无";
+    var earnVal = it.next_earnings
+      ? (it.next_earnings + (it.earnings_soon ? " · 临近!" : ""))
+      : (it.is_fund ? "无财报（基金）" : "暂无");
+    var peVal = (it.pe_ttm !== null && it.pe_ttm !== undefined && !isNaN(it.pe_ttm))
+      ? (it.pe_ttm > 0 ? Number(it.pe_ttm).toFixed(1) + " 倍" : "亏损/负值")
+      : "暂无";
+    var revVal = (it.rev_yoy !== null && it.rev_yoy !== undefined && !isNaN(it.rev_yoy))
+      ? ((it.rev_yoy >= 0 ? "+" : "") + Number(it.rev_yoy).toFixed(1) + "%")
+      : "暂无";
+    var empParts = [];
+    if (it.found_date) empParts.push(it.found_date + "成立");
+    if (it.emp_num !== null && it.emp_num !== undefined && it.emp_num !== "") {
+      var empStr = Number(it.emp_num) > 0 ? (Math.round(Number(it.emp_num)).toLocaleString() + "人") : String(it.emp_num);
+      empParts.push(empStr);
+    }
+    var empVal = empParts.length ? empParts.join(" / ") : "暂无";
+
+    detailGrid.innerHTML =
+      '<div class="d-cell"><span class="d-lbl">' + capLabel + '</span><span class="d-val">' + esc(capVal) + '</span></div>' +
+      '<div class="d-cell"><span class="d-lbl">所属行业</span><span class="d-val">' + esc(indVal) + '</span></div>' +
+      '<div class="d-cell"><span class="d-lbl">下次财报日</span><span class="d-val' + (it.earnings_soon ? " warn" : "") + '">' + esc(earnVal) + '</span></div>' +
+      '<div class="d-cell"><span class="d-lbl">市盈率 (TTM)</span><span class="d-val">' + esc(peVal) + '</span></div>' +
+      '<div class="d-cell"><span class="d-lbl">营收同比增速</span><span class="d-val">' + esc(revVal) + '</span></div>' +
+      '<div class="d-cell"><span class="d-lbl">成立时间 / 员工数</span><span class="d-val">' + esc(empVal) + '</span></div>';
+
+    var profText = String(it.cn_profile || "").trim();
+    if (!profText) {
+      profText = it.is_fund
+        ? ("「" + cnMain + "」为美股交易所交易基金/票据（ETF/ETN），暂无详细文字简介，请点击下方中文平台查看。")
+        : ("暂未获取到「" + cnMain + "」的中文主营业务简介，你可以点击下方「东方财富中文行情」或「雪球中文讨论」直接查看中文资料。");
+    }
+    detailProfile.textContent = profText;
+
+    var symEnc = encodeURIComponent(it.symbol);
+    var emUrl = "https://quote.eastmoney.com/us/" + symEnc + ".html";
+    var xqUrl = "https://xueqiu.com/S/" + symEnc;
+    var tvSymPage = encodeURIComponent(String(it.exchange_sym || it.symbol).replace(":", "-"));
+    var tvPageUrl = "https://cn.tradingview.com/symbols/" + tvSymPage + "/";
+
+    detailLinks.innerHTML =
+      '<a class="act-btn tv" href="' + emUrl + '" target="_blank" rel="noopener">📊 东方财富中文行情</a>' +
+      '<a class="act-btn" href="' + xqUrl + '" target="_blank" rel="noopener">❄️ 雪球中文讨论</a>' +
+      '<a class="act-btn" href="' + tvPageUrl + '" target="_blank" rel="noopener">📈 TradingView 中文页</a>';
+
+    detailModal.classList.add("open");
+  }
+
+  document.getElementById("detailClose").addEventListener("click", function() {
+    detailModal.classList.remove("open");
+  });
+  detailModal.addEventListener("click", function(e) {
+    if (e.target === detailModal) detailModal.classList.remove("open");
+  });
 
   // 全屏连续翻图弹窗
   var modal = document.getElementById("chartModal");
@@ -1696,13 +2175,18 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     if (!currentList.length) return;
     activeIdx = Math.max(0, Math.min(currentList.length - 1, idx));
     var item = currentList[activeIdx];
-    modalTitle.textContent = item.symbol + " · " + item.name + (item.leverage_tag ? " [" + item.leverage_tag + "]" : "");
+    modalTitle.textContent = "#" + (activeIdx + 1) + " " + item.symbol + " · " + getDisplayCompName(item) + (item.leverage_tag ? " [" + item.leverage_tag + "]" : "");
     syncModalState();
     modalLinks.innerHTML = buildLinksHtml(item, true);
     Array.prototype.forEach.call(modalLinks.querySelectorAll(".copy-btn"), function(btn) {
       btn.addEventListener("click", function() {
         var sym = btn.getAttribute("data-copy");
         copyText(sym, "已复制 " + sym + "，去币安搜索粘贴即可");
+      });
+    });
+    Array.prototype.forEach.call(modalLinks.querySelectorAll(".detail-btn"), function(btn) {
+      btn.addEventListener("click", function() {
+        openDetailBySym(btn.getAttribute("data-sym"));
       });
     });
     modal.classList.add("open");
@@ -1750,12 +2234,23 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     if (e.target === modal) { modal.classList.remove("open"); activeIdx = -1; }
   });
 
-  // 键盘极速连翻：← / → / 空格 / Esc
+  // 键盘极速连翻：← / → / 空格 / Esc（优先关闭中文详情弹窗）
   document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+      if (detailModal.classList.contains("open")) {
+        detailModal.classList.remove("open");
+        return;
+      }
+      if (modal.classList.contains("open")) {
+        modal.classList.remove("open");
+        activeIdx = -1;
+      }
+      return;
+    }
+    if (detailModal.classList.contains("open")) return;
     if (!modal.classList.contains("open")) return;
     if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); stepModal(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); stepModal(-1); }
-    else if (e.key === "Escape") { modal.classList.remove("open"); activeIdx = -1; }
     else if (e.key === "s" || e.key === "S") {
       if (activeIdx >= 0 && activeIdx < currentList.length) toggleFav(currentList[activeIdx].symbol);
     }
@@ -1871,6 +2366,7 @@ def run_scan(
                 btc_returns[btc_bars[i]["date"]] = (curr_c - prev_c) / prev_c
 
     print(f"[3/3] 正在精确计算 20日 ADR%、三均线与大盘状态...")
+    now_bj = datetime.datetime.now(BJ_TZ)
     computed: List[Dict[str, Any]] = []
     latest_bar_date = qqq_light.get("date", "") or spy_light.get("date", "")
 
@@ -1921,13 +2417,36 @@ def run_scan(
         vol_ma20_val = round(sum(b["v"] for b in bars[-21:-1]) / 20.0, 1) if len(bars) >= 21 else 0.0
         sector_en = c.get("sector", "")
         sector_zh = SECTOR_ZH_MAP.get(sector_en, "美股ETF" if c.get("type") == "fund" else "")
+        is_fund = (c.get("type") == "fund")
+        mcap_val = safe_float(c.get("market_cap"))
+        if is_fund and (mcap_val is None or mcap_val <= 0):
+            mcap_val = safe_float(c.get("aum"))
+        if mcap_val is not None and mcap_val <= 0:
+            mcap_val = None
+        pe_val = safe_float(c.get("pe_ttm"))
+        rev_val = safe_float(c.get("rev_yoy"))
+        next_earn_str, earn_soon = format_earnings_info(c.get("next_earnings_ts"), now_bj)
 
         computed.append({
             "symbol": sym,
             "exchange_sym": c.get("exchange_sym", sym),
             "name": c["name"],
             "type": c["type"],
+            "is_fund": is_fund,
+            "market_cap": round(mcap_val, 0) if mcap_val is not None else None,
+            "cap_tier": classify_market_cap(mcap_val, is_fund),
+            "pe_ttm": round(pe_val, 1) if pe_val is not None else None,
+            "rev_yoy": round(rev_val, 1) if rev_val is not None else None,
+            "next_earnings": next_earn_str,
+            "earnings_soon": earn_soon,
             "sector_zh": sector_zh,
+            "cn_name": "",
+            "cn_org_name": "",
+            "cn_industry": "",
+            "cn_profile": "",
+            "found_date": "",
+            "emp_num": "",
+            "country": "",
             "last_close": round(last_c, 4),
             "day_chg_pct": round(day_chg_pct, 2),
             "dollar_vol": round(c["dollar_vol"], 0),
@@ -1968,6 +2487,26 @@ def run_scan(
         effective_min_adr = 3.5
 
     results.sort(key=lambda x: x["score"], reverse=True)
+
+    # 仅对最终入选标的拉取东方财富中文简称、行业与公司概况（速度快且请求量极小）
+    cn_profiles = fetch_cn_profiles(results, force_refresh=force_refresh)
+    for it in results:
+        prof = cn_profiles.get(it["symbol"]) or {}
+        cn_abbr = str(prof.get("cn_abbr") or "").strip()
+        cn_org = str(prof.get("cn_org_name") or "").strip()
+        cn_ind = str(prof.get("cn_industry") or "").strip()
+        cn_prof = str(prof.get("cn_profile") or "").strip()
+        if it.get("is_fund") and not cn_prof:
+            cn_prof = build_etf_cn_profile(
+                it["symbol"], cn_abbr, it.get("name", ""), it.get("leverage_tag", ""), it.get("market_cap")
+            )
+        it["cn_name"] = cn_abbr
+        it["cn_org_name"] = cn_org
+        it["cn_industry"] = cn_ind
+        it["cn_profile"] = cn_prof
+        it["found_date"] = str(prof.get("found_date") or "").strip()
+        it["emp_num"] = prof.get("emp_num", "")
+        it["country"] = str(prof.get("country") or "").strip()
 
     scan_time_bj = datetime.datetime.now(BJ_TZ).strftime("%Y-%m-%d %H:%M")
 
