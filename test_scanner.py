@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Qullamaggie 选股工具全面单元测试与产物校验"""
+
+import json
+import math
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+import scanner
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def make_bars(closes, spreads=None, start_day=1):
+    bars = []
+    for i, c in enumerate(closes):
+        sp = spreads[i] if spreads is not None else 0.02
+        h = round(c * (1.0 + sp / 2.0), 4)
+        l = round(c * (1.0 - sp / 2.0), 4)
+        day_ts = 1704067200 + (start_day + i) * 86400
+        import datetime
+        d = datetime.datetime.fromtimestamp(day_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+        bars.append({"date": d, "o": round(c, 4), "h": h, "l": l, "c": round(c, 4), "v": 1000000})
+    return bars
+
+
+class TestIndicators(unittest.TestCase):
+    def test_sma_accuracy(self):
+        bars = make_bars([1, 2, 3, 4, 5, 6])
+        sma = scanner.compute_sma_series(bars, 3)
+        self.assertEqual(sma[:2], [None, None])
+        self.assertAlmostEqual(sma[2], 2.0, places=4)
+        self.assertAlmostEqual(sma[3], 3.0, places=4)
+        self.assertAlmostEqual(sma[4], 4.0, places=4)
+        self.assertAlmostEqual(sma[5], 5.0, places=4)
+
+    def test_ema_accuracy(self):
+        closes = [10.0, 11.0, 12.0, 11.0, 13.0, 14.0]
+        bars = make_bars(closes)
+        ema = scanner.compute_ema_series(bars, 3)
+        self.assertEqual(ema[:2], [None, None])
+        # 手工递推验证
+        k = 2.0 / (3 + 1)
+        expected = sum(closes[:3]) / 3.0
+        self.assertAlmostEqual(ema[2], expected, places=4)
+        for idx in range(3, len(closes)):
+            expected = closes[idx] * k + expected * (1.0 - k)
+            self.assertAlmostEqual(ema[idx], expected, places=4)
+
+    def test_adr_pct_exact_and_zero_safe(self):
+        bars = [
+            {"date": "2026-01-01", "o": 100, "h": 105, "l": 100, "c": 102, "v": 100},  # 5%
+            {"date": "2026-01-02", "o": 100, "h": 110, "l": 100, "c": 108, "v": 100},  # 10%
+            {"date": "2026-01-03", "o": 0, "h": 0, "l": 0, "c": 0, "v": 0},            # 除零保护跳过
+        ]
+        self.assertAlmostEqual(scanner.calc_adr_pct(bars, 20), 7.5, places=2)
+        self.assertEqual(scanner.calc_adr_pct([], 20), 0.0)
+
+    def test_btc_correlation_pos_neg_align_short(self):
+        # 构造 35 天股票与 BTC 收益（完全正相关 / 完全负相关）
+        rets = [0.02 if i % 2 == 0 else -0.015 for i in range(35)]
+        btc_pos = {}
+        btc_neg = {}
+        stock_closes = [100.0]
+        bars = []
+        import datetime
+        for i, r in enumerate(rets):
+            d = datetime.datetime.fromtimestamp(1704067200 + i * 86400, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+            if i > 0:
+                stock_closes.append(stock_closes[-1] * (1.0 + r))
+                btc_pos[d] = r * 1.5
+                btc_neg[d] = -r * 1.2
+            bars.append({"date": d, "o": stock_closes[-1], "h": stock_closes[-1], "l": stock_closes[-1], "c": stock_closes[-1], "v": 100})
+
+        self.assertAlmostEqual(scanner.calc_btc_correlation(bars, btc_pos, 60), 1.0, places=3)
+        self.assertAlmostEqual(scanner.calc_btc_correlation(bars, btc_neg, 60), -1.0, places=3)
+        # 样本不足返回 None
+        self.assertIsNone(scanner.calc_btc_correlation(bars[:15], btc_pos, 60))
+        # 日期完全错位返回 None
+        self.assertIsNone(scanner.calc_btc_correlation(bars, {"1999-01-01": 0.01}, 60))
+
+
+class TestMarketAndTags(unittest.TestCase):
+    def test_market_light_branches(self):
+        # 上涨趋势 -> green
+        up_closes = [100 + i * 1.2 for i in range(65)]
+        res_g = scanner.analyze_market_light("QQQ", "纳指100", make_bars(up_closes))
+        self.assertEqual(res_g["light"], "green")
+
+        # 下跌趋势 -> red
+        dn_closes = [200 - i * 1.5 for i in range(65)]
+        res_r = scanner.analyze_market_light("QQQ", "纳指100", make_bars(dn_closes))
+        self.assertEqual(res_r["light"], "red")
+
+        # 数据不足 -> yellow
+        res_short = scanner.analyze_market_light("QQQ", "纳指100", make_bars([100] * 10))
+        self.assertEqual(res_short["light"], "yellow")
+        self.assertEqual(res_short["status"], "数据不足")
+
+        # 震荡在 EMA10 下方但仍在 EMA20 上方 -> yellow
+        chop = [100 + i * 0.5 for i in range(55)] + [128.0, 128.5, 127.8, 127.0, 126.5, 126.8, 126.2, 126.0, 125.8, 125.5]
+        res_y = scanner.analyze_market_light("SPY", "标普500", make_bars(chop))
+        self.assertEqual(res_y["light"], "yellow")
+
+    def test_leverage_and_inverse_classification(self):
+        for sym in ("TQQQ", "SOXL", "TSLL", "NVDL", "METU", "FNGU", "QLD", "UGL"):
+            tag = scanner.detect_leverage_tag(sym, "Some ETF", "fund")
+            self.assertTrue(tag, f"{sym} should be tagged")
+            self.assertFalse(scanner.is_inverse_etf(tag), f"{sym} should NOT be inverse")
+
+        for sym in ("SQQQ", "SOXS", "TSLQ", "SH", "PSQ"):
+            tag = scanner.detect_leverage_tag(sym, "Some ETF", "fund")
+            self.assertTrue(scanner.is_inverse_etf(tag), f"{sym} should be inverse")
+
+        # 基金名称正则
+        self.assertTrue(scanner.is_inverse_etf(scanner.detect_leverage_tag("ZZZZ", "Daily 2X Bear Inverse ETF", "fund")))
+        self.assertTrue(scanner.is_inverse_etf(scanner.detect_leverage_tag("ZZZY", "UltraShort QQQ", "fund")))
+        # 普通短债与 SOXX 不误判
+        self.assertEqual(scanner.detect_leverage_tag("SGOV", "iShares Ultra-Short Treasury Bond ETF", "fund"), "")
+        self.assertEqual(scanner.detect_leverage_tag("SOXX", "iShares Semiconductor ETF", "fund"), "")
+        # MSTZ 去重后仍正确判为反向
+        self.assertEqual(scanner.detect_leverage_tag("MSTZ", "T-Rex 2X Inverse MSTR", "fund"), "2倍反向做空ETF")
+        self.assertTrue(scanner.is_inverse_etf(scanner.detect_leverage_tag("MSTZ", "", "fund")))
+
+
+class TestSurfingAndCleaning(unittest.TestCase):
+    def test_surfing_setup_hit_and_extended_miss(self):
+        # 稳步上升后缩量贴近 10EMA
+        base = [100 + i * 1.0 for i in range(55)] + [156, 155, 154, 153.5, 154, 154.5, 153.8, 154.2, 154.0, 154.5]
+        spreads = [0.06] * 55 + [0.03] * 10
+        bars = make_bars(base, spreads=spreads)
+        e10 = scanner.compute_ema_series(bars, 10)
+        e20 = scanner.compute_ema_series(bars, 20)
+        s50 = scanner.compute_sma_series(bars, 50)
+        adr = scanner.calc_adr_pct(bars, 20)
+        ok, piv, lbl = scanner.evaluate_surfing_setup(bars, e10, e20, s50, adr)
+        self.assertTrue(ok, "expected surfing setup hit")
+        self.assertIsNotNone(piv)
+        self.assertAlmostEqual(piv, max(b["h"] for b in bars[-10:]), places=4)
+        self.assertTrue(len(lbl) > 0)
+
+        # 暴涨远离均线（追高） -> 不得误判为蓄势
+        ext = [100 + i * 0.5 for i in range(55)] + [135, 145, 158, 175, 195, 220, 250, 285, 320, 360]
+        bars_ext = make_bars(ext)
+        ok2, _, _ = scanner.evaluate_surfing_setup(
+            bars_ext,
+            scanner.compute_ema_series(bars_ext, 10),
+            scanner.compute_ema_series(bars_ext, 20),
+            scanner.compute_sma_series(bars_ext, 50),
+            scanner.calc_adr_pct(bars_ext, 20),
+        )
+        self.assertFalse(ok2, "overextended spike should NOT be surfing setup")
+
+    def test_clean_yahoo_chart_json_dirty_data(self):
+        # ts 故意乱序 + 同日重复 + None + 负价 + low > high
+        t1 = 1704153600  # 2024-01-02
+        t2 = 1704240000  # 2024-01-03
+        t3 = 1704326400  # 2024-01-04
+        raw = {
+            "chart": {
+                "result": [{
+                    "timestamp": [t3, t1, t2, t2, t1, t1],
+                    "indicators": {
+                        "quote": [{
+                            "open":   [105, None, 102, 103, 100, 101],
+                            "high":   [110, 105,  99,  108, -5,  104],
+                            "low":    [104, 99,   105, 101, 1,   98],
+                            "close":  [108, 102,  100, 106, 10,  103],
+                            "volume": [500, 100,  200, 999, 100, 300],
+                        }]
+                    },
+                }]
+            }
+        }
+        cleaned = scanner.clean_yahoo_chart_json(raw)
+        self.assertEqual(len(cleaned), 3)
+        self.assertEqual([b["date"] for b in cleaned], ["2024-01-02", "2024-01-03", "2024-01-04"])
+        self.assertEqual(cleaned[1]["v"], 999)
+        self.assertIsNone(scanner.clean_yahoo_chart_json({}))
+        self.assertIsNone(scanner.clean_yahoo_chart_json({"chart": {"result": []}}))
+
+
+class TestHtmlReportAndJs(unittest.TestCase):
+    def test_html_build_and_js_syntax(self):
+        bars = make_bars([100 + i * 0.8 for i in range(65)])
+        meta = {
+            "scan_time_bj": "2026-12-28 01:10",
+            "latest_bar_date": "2026-12-24",
+            "min_price": 5.0,
+            "min_avg_vol": 500000,
+            "min_dollar_vol": 20000000,
+            "min_adr": 4.0,
+            "effective_min_adr": 4.0,
+            "relaxed_adr": False,
+            "universe_count": 1500,
+            "total_hits": 1,
+            "markets": [scanner.analyze_market_light("QQQ", "纳指100", bars)],
+        }
+        item = {
+            "symbol": "TEST",
+            "exchange_sym": "NASDAQ:TEST",
+            "name": "Test Corp",
+            "type": "stock",
+            "sector_zh": "电子科技",
+            "last_close": 151.2,
+            "day_chg_pct": 1.5,
+            "dollar_vol": 100000000,
+            "adr_pct": 5.2,
+            "perf_1m": 25.0,
+            "perf_3m": 40.0,
+            "perf_6m": 80.0,
+            "in_1m": True,
+            "in_3m": True,
+            "in_6m": False,
+            "lists_count": 2,
+            "dist_ema10": 2.1,
+            "bull_ma_stack": True,
+            "is_surfing_setup": True,
+            "surf_label": "紧绷踩10EMA",
+            "pivot_high": 155.0,
+            "leverage_tag": "",
+            "btc_corr": 0.1,
+            "btc_high_corr": False,
+            "score": 88.5,
+            "bars": bars,
+            "ema10": scanner.compute_ema_series(bars, 10),
+            "ema20": scanner.compute_ema_series(bars, 20),
+            "sma50": scanner.compute_sma_series(bars, 50),
+            "vol_ma20": 1000000,
+        }
+        html = scanner.build_html_report(meta, [item])
+        self.assertNotIn("\\$2,000万", html)
+        self.assertIn("成交额≥$2,000万", html)
+        self.assertIn("renderHeader();", html)
+        # colorToggle 必须调用 renderHeader()
+        m_ct = re.search(r'getElementById\("colorToggle"\)\.addEventListener\("click",.*?renderHeader\(\);', html, re.S)
+        self.assertIsNotNone(m_ct, "colorToggle must refresh header market lights")
+
+        m_data = re.search(r'<script id="REPORT_DATA" type="application/json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(m_data)
+        parsed = json.loads(m_data.group(1).replace("<\\/", "</"))
+        self.assertEqual(parsed["items"][0]["symbol"], "TEST")
+
+        scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+        self.assertEqual(len(scripts), 1)
+        which_node = subprocess.run(["which", "node"], capture_output=True, text=True)
+        if which_node.returncode == 0:
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                tf.write(scripts[0])
+                tpath = tf.name
+            try:
+                rc = subprocess.run(["node", "--check", tpath], capture_output=True, text=True)
+                self.assertEqual(rc.returncode, 0, rc.stderr)
+            finally:
+                os.unlink(tpath)
+
+        # NaN 必须被拒绝
+        bad_item = dict(item, adr_pct=math.nan)
+        with self.assertRaises(ValueError):
+            scanner.build_html_report(meta, [bad_item])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
