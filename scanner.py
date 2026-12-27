@@ -2067,14 +2067,9 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
 
     var symEnc = encodeURIComponent(it.symbol);
     var emUrl = "https://quote.eastmoney.com/us/" + symEnc + ".html";
-    var xqUrl = "https://xueqiu.com/S/" + symEnc;
-    var tvSymPage = encodeURIComponent(String(it.exchange_sym || it.symbol).replace(":", "-"));
-    var tvPageUrl = "https://cn.tradingview.com/symbols/" + tvSymPage + "/";
 
     detailLinks.innerHTML =
-      '<a class="act-btn tv" href="' + emUrl + '" target="_blank" rel="noopener">📊 东方财富中文行情</a>' +
-      '<a class="act-btn" href="' + xqUrl + '" target="_blank" rel="noopener">❄️ 雪球中文讨论</a>' +
-      '<a class="act-btn" href="' + tvPageUrl + '" target="_blank" rel="noopener">📈 TradingView 中文页</a>';
+      '<a class="act-btn tv" href="' + emUrl + '" target="_blank" rel="noopener">📊 东方财富完整中文资料（公司/财报/新闻）</a>';
 
     detailModal.classList.add("open");
   }

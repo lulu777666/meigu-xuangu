@@ -346,8 +346,8 @@ class TestHtmlReportAndJs(unittest.TestCase):
         self.assertIn("公司中文详情", html)
         self.assertIn('id="detailModal"', html)
         self.assertIn("quote.eastmoney.com/us/", html)
-        self.assertIn("xueqiu.com/S/", html)
-        self.assertIn("cn.tradingview.com/symbols/", html)
+        self.assertNotIn("xueqiu.com/S/", html)
+        self.assertNotIn("cn.tradingview.com/symbols/", html)
         self.assertIn("Cache-Control", html)
         # 已移除纳指/标普大盘状态栏
         self.assertNotIn('id="marketBar"', html)
