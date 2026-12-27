@@ -1025,34 +1025,6 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     cursor: pointer;
   }
 
-  /* 大盘天气红绿灯 */
-  .market-bar {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .mkt-card {
-    background: rgba(255,255,255,0.07);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 10px;
-    padding: 9px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .mkt-left { display: flex; align-items: center; gap: 8px; }
-  .mkt-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-  .mkt-dot.green { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.75); }
-  .mkt-dot.yellow { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.75); }
-  .mkt-dot.red { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.75); }
-  .mkt-title { font-size: 13px; font-weight: 800; color: #fff; }
-  .mkt-desc { font-size: 11px; color: #cbd5e1; }
-  .mkt-right { text-align: right; font-size: 12px; color: #e2e8f0; }
-  .mkt-price { font-weight: 800; font-size: 14px; color: #fff; }
-
   .relax-tip {
     margin-top: 8px;
     background: rgba(245, 158, 11, 0.16);
@@ -1356,7 +1328,6 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
 
   @media (max-width: 820px) {
     .grid { grid-template-columns: 1fr; }
-    .market-bar { grid-template-columns: 1fr; }
     .stats-grid { grid-template-columns: repeat(3, 1fr); }
     .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .title { font-size: 17px; }
@@ -1378,7 +1349,6 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
         <button class="hd-btn" id="colorToggle" type="button">绿涨红跌</button>
       </div>
     </div>
-    <div class="market-bar" id="marketBar"></div>
     <div class="relax-tip" id="relaxTip"></div>
     <div class="stats-grid" id="statsGrid"></div>
   </div>
@@ -1643,25 +1613,6 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
       " ｜ 美股最新交易日：" + (META.latest_bar_date || "-") +
       " ｜ ADR%门槛：≥" + (META.effective_min_adr || 4) + "%" +
       " ｜ 日成交额：≥" + fmtMoney(META.min_dollar_vol || 20000000);
-
-    var mkts = META.markets || [];
-    document.getElementById("marketBar").innerHTML = mkts.map(function(m) {
-      var chgCol = (m.chg_pct || 0) >= 0 ? upColor() : downColor();
-      var sign = (m.chg_pct || 0) >= 0 ? "+" : "";
-      return '<div class="mkt-card">' +
-        '<div class="mkt-left">' +
-          '<span class="mkt-dot ' + m.light + '"></span>' +
-          '<div>' +
-            '<div class="mkt-title">' + esc(m.label) + '（' + esc(m.symbol) + '）· ' + esc(m.status) + '</div>' +
-            '<div class="mkt-desc">' + esc(m.desc) + ' ｜ EMA10 $' + fmtPrice(m.ema10) + ' / EMA20 $' + fmtPrice(m.ema20) + ' / SMA50 $' + fmtPrice(m.sma50) + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="mkt-right">' +
-          '<div class="mkt-price">$' + fmtPrice(m.close) + '</div>' +
-          '<div style="font-weight:700;color:' + chgCol + ';">' + sign + Number(m.chg_pct || 0).toFixed(2) + '%</div>' +
-        '</div>' +
-      '</div>';
-    }).join("");
 
     var relaxEl = document.getElementById("relaxTip");
     if (META.relaxed_adr) {
@@ -2298,7 +2249,7 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     if (activeIdx >= 0 && modal.classList.contains("open")) activeGeom = drawKline(modalCanvas, currentList[activeIdx], { modal: true });
   });
   document.getElementById("colorToggle").addEventListener("click", function() {
-    state.greenUp = !state.greenUp; applyThemeAndColors(); renderHeader(); renderCards();
+    state.greenUp = !state.greenUp; applyThemeAndColors(); renderCards();
     if (activeIdx >= 0 && modal.classList.contains("open")) activeGeom = drawKline(modalCanvas, currentList[activeIdx], { modal: true });
   });
 

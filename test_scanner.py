@@ -349,9 +349,9 @@ class TestHtmlReportAndJs(unittest.TestCase):
         self.assertIn("xueqiu.com/S/", html)
         self.assertIn("cn.tradingview.com/symbols/", html)
         self.assertIn("Cache-Control", html)
-        # colorToggle 必须调用 renderHeader()
-        m_ct = re.search(r'getElementById\("colorToggle"\)\.addEventListener\("click",.*?renderHeader\(\);', html, re.S)
-        self.assertIsNotNone(m_ct, "colorToggle must refresh header market lights")
+        # 已移除纳指/标普大盘状态栏
+        self.assertNotIn('id="marketBar"', html)
+        self.assertNotIn('class="mkt-card"', html)
 
         m_data = re.search(r'<script id="REPORT_DATA" type="application/json">(.*?)</script>', html, re.S)
         self.assertIsNotNone(m_data)
