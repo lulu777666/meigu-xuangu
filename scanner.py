@@ -2083,21 +2083,26 @@ def build_html_report(
     var offsetHours = Math.round((nyAsUtc - d.getTime()) / 3600000);
     var isDst = (offsetHours === -4);
     var wd = map.weekday || "";
-    var isWeekend = (wd === "Sat" || wd === "Sun");
     var mins = h * 60 + m;
 
+    // 23/5 全时段（美东时间）：周五 20:00 ~ 周日 21:00 周末休市；周一~周四 20:00~21:00 每日维护停盘
     var statusText = "休市（等待开盘）";
     var statusCls = "closed";
-    if (isWeekend) {
+    if (wd === "Sat" || (wd === "Sun" && mins < 1260) || (wd === "Fri" && mins >= 1200)) {
       statusText = "休市（周末）";
+    } else if (wd !== "Sun" && mins >= 1200 && mins < 1260) {
+      statusText = "⏸ 每日维护停盘";
+    } else if (mins >= 1260 || mins < 240) {
+      statusText = "🌙 夜盘交易中";
+      statusCls = "ext";
     } else if (mins >= 240 && mins < 570) {
-      statusText = "盘前交易中";
+      statusText = "🌅 盘前交易中";
       statusCls = "ext";
     } else if (mins >= 570 && mins < 960) {
       statusText = "🟢 美股盘中交易中";
       statusCls = "open";
     } else if (mins >= 960 && mins < 1200) {
-      statusText = "盘后交易中";
+      statusText = "🌆 盘后交易中";
       statusCls = "ext";
     }
 
@@ -2135,14 +2140,14 @@ def build_html_report(
       '<div class="hours-grid">' +
         '<div class="hours-item' + (info.isDst ? ' active' : '') + '">' +
           '<div class="hours-item-title">☀️ 夏令时（3月第2个周日～11月第1个周日）' + (info.isDst ? '<span class="hours-now-tag">当前生效</span>' : '') + '</div>' +
-          '<div>盘前 16:00–21:30 ｜ <strong>盘中 21:30–次日04:00</strong> ｜ 盘后 04:00–08:00 ｜ 云端 05:00 刷新</div>' +
+          '<div>夜盘 09:00–16:00 ｜ 盘前 16:00–21:30 ｜ <strong>盘中 21:30–次日04:00</strong> ｜ 盘后 04:00–08:00 ｜ 维护停盘 08:00–09:00</div>' +
         '</div>' +
         '<div class="hours-item' + (!info.isDst ? ' active' : '') + '">' +
           '<div class="hours-item-title">❄️ 冬令时（11月第1个周日～次年3月第2个周日）' + (!info.isDst ? '<span class="hours-now-tag">当前生效</span>' : '') + '</div>' +
-          '<div>盘前 17:00–22:30 ｜ <strong>盘中 22:30–次日05:00</strong> ｜ 盘后 05:00–09:00 ｜ 云端 06:00 刷新</div>' +
+          '<div>夜盘 10:00–17:00 ｜ 盘前 17:00–22:30 ｜ <strong>盘中 22:30–次日05:00</strong> ｜ 盘后 05:00–09:00 ｜ 维护停盘 09:00–10:00</div>' +
         '</div>' +
       '</div>' +
-      '<div class="hours-note">上述均为北京时间；币安「真实美股」跟随美股交易时段，链上代币化美股支持 7×24 小时交易。</div>';
+      '<div class="hours-note">上述均为北京时间（美股 23/5 全时段，周一早至周六早，收盘后 1 小时云端自动刷新）；夜盘是否开放以币安/券商通道为准，链上代币化美股支持 7×24 小时交易。</div>';
   }
 
   function renderHeader() {

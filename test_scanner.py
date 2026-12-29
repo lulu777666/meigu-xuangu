@@ -345,6 +345,9 @@ class TestHtmlReportAndJs(unittest.TestCase):
         self.assertIn("renderTradingHours", html)
         self.assertIn("夏令时", html)
         self.assertIn("冬令时", html)
+        self.assertIn("夜盘", html)
+        self.assertIn("维护停盘", html)
+        self.assertIn("23/5", html)
         self.assertIn('id="catalogSearchWrap"', html)
         self.assertIn("未入选原因", html)
         # 已移除距10EMA 与英文 Yahoo 链接
@@ -396,8 +399,19 @@ const hasCjkMatch = SRC.match(/function hasCjk\(s\)\s*\{[\s\S]*?\n  \}/);
 const dispMatch = SRC.match(/function getDisplayCompName\(it\)\s*\{[\s\S]*?\n  \}/);
 const sortMatch = SRC.match(/list\.sort\(function\(a, b\)\s*\{[\s\S]*?\n    \}\);/);
 const catSearchMatch = SRC.match(/function searchCatalog\(qUpper, excludeSet\)\s*\{[\s\S]*?\n  \}/);
-assert(fmtCapMatch && hasCjkMatch && dispMatch && sortMatch && catSearchMatch, "failed to extract JS helpers");
-eval(fmtCapMatch[0] + "\n" + hasCjkMatch[0] + "\n" + dispMatch[0]);
+const nyClockMatch = SRC.match(/function getNyClockInfo\(nowDate\)\s*\{[\s\S]*?\n  \}/);
+assert(fmtCapMatch && hasCjkMatch && dispMatch && sortMatch && catSearchMatch && nyClockMatch, "failed to extract JS helpers");
+eval(fmtCapMatch[0] + "\n" + hasCjkMatch[0] + "\n" + dispMatch[0] + "\n" + nyClockMatch[0]);
+// 23/5 交易时段验证（冬令时 EST = UTC-5）
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T03:23:00Z")).statusText, "🌙 夜盘交易中"); // 周一 22:23 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T01:30:00Z")).statusText, "⏸ 每日维护停盘"); // 周一 20:30 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T10:00:00Z")).statusText, "🌅 盘前交易中"); // 周二 05:00 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T15:30:00Z")).statusText, "🟢 美股盘中交易中"); // 周二 10:30 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T22:00:00Z")).statusText, "🌆 盘后交易中"); // 周二 17:00 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-26T02:00:00Z")).statusText, "休市（周末）"); // 周五 21:00 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-28T02:30:00Z")).statusText, "🌙 夜盘交易中"); // 周日 21:30 ET
+assert.strictEqual(getNyClockInfo(new Date("2026-12-29T03:23:00Z")).isDst, false);
+assert.strictEqual(getNyClockInfo(new Date("2026-07-01T15:00:00Z")).isDst, true);
 assert.strictEqual(fmtCap(null), "暂无");
 assert.strictEqual(fmtCap(0), "暂无");
 assert.strictEqual(fmtCap(3.4e12), "$3.40万亿");
