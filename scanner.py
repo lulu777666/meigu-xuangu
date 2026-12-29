@@ -1847,7 +1847,7 @@ def build_html_report(
     1. 本报告严格复刻瑞典传奇交易员 Kristjan Kullamägi（Qullamaggie）的纯做多海选逻辑：<strong>1M / 3M / 6M 涨幅排名前 3%</strong> + <strong>ADR%(20日) ≥ 4%</strong> + <strong>站稳 50 日均线</strong> + 高流动性（成交额≥$2,000万且日均≥50万股）。<br>
     2. 均线图例：<span style="color:#f59e0b;font-weight:700;">金黄 EMA10</span> · <span style="color:#38bdf8;font-weight:700;">亮蓝 EMA20</span> · <span style="color:#a855f7;font-weight:700;">紫色 SMA50</span> · 橙色虚线为蓄势标的的近期<strong>突破关注高点</strong>。<br>
     3. <strong>全美股搜索：</strong>顶部搜索框支持检索全美股/币安股票库（NASDAQ / NYSE / AMEX，含未入选 Qullamaggie 榜单的标的及未入选原因），可直接一键跳转 TradingView 实时 K 线与东方财富中文资料。<br>
-    4. 本报告由 GitHub Actions 云端每日自动刷新（自动适配夏令时北京时间 05:00 / 冬令时北京时间 06:00）；波段交易每天美股收盘后看一次即可，盘中实时价格请点击「TradingView 实时K线」。所有筛选仅供参考，不构成投资建议，下单前请留意财报日并严格止损。
+    4. 本报告由 GitHub Actions 云端每日两次自动刷新（夏令时北京时间 05:00 首刷 / 08:30 兜底补刷；冬令时北京时间 06:00 首刷 / 09:30 兜底补刷）；波段交易每天美股收盘后看一次即可，盘中实时价格请点击「TradingView 实时K线」。所有筛选仅供参考，不构成投资建议，下单前请留意财报日并严格止损。
   </div>
 </footer>
 
@@ -2129,7 +2129,7 @@ def build_html_report(
     if (!box) return;
     var info = getNyClockInfo(new Date());
     var tzBadge = info.isDst ? "☀️ 当前：夏令时 (EDT)" : "❄️ 当前：冬令时 (EST)";
-    var refreshTxt = info.isDst ? "每日 05:00 自动刷新" : "每日 06:00 自动刷新";
+    var refreshTxt = info.isDst ? "每日 05:00 / 08:30 自动刷新" : "每日 06:00 / 09:30 自动刷新";
     box.innerHTML =
       '<div class="hours-head">' +
         '<span class="hours-pill">' + tzBadge + '</span>' +
@@ -2147,7 +2147,7 @@ def build_html_report(
           '<div>夜盘 10:00–17:00 ｜ 盘前 17:00–22:30 ｜ <strong>盘中 22:30–次日05:00</strong> ｜ 盘后 05:00–09:00 ｜ 维护停盘 09:00–10:00</div>' +
         '</div>' +
       '</div>' +
-      '<div class="hours-note">上述均为北京时间（美股 23/5 全时段，周一早至周六早，收盘后 1 小时云端自动刷新）；夜盘是否开放以币安/券商通道为准，链上代币化美股支持 7×24 小时交易。</div>';
+      '<div class="hours-note">上述均为北京时间（美股 23/5 全时段，周一早至周六早；云端每日两次自动刷新：夏令时 05:00 / 08:30，冬令时 06:00 / 09:30，收盘后首刷 + 盘后兜底补刷）；夜盘是否开放以币安/券商通道为准，链上代币化美股支持 7×24 小时交易。</div>';
   }
 
   function renderHeader() {

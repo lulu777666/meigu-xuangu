@@ -2,10 +2,14 @@ name: Daily Qullamaggie US Stock Scan
 
 on:
   schedule:
-    # 北京时间周二～周六 05:00（UTC 21:00，对应美股夏令时 EDT 收盘后 1 小时）
+    # 北京时间周二～周六 05:00（UTC 周一～周五 21:00，对应美股夏令时 EDT 收盘后 1 小时）
     - cron: '0 21 * * 1-5'
-    # 北京时间周二～周六 06:00（UTC 22:00，对应美股冬令时 EST 收盘后 1 小时）
+    # 北京时间周二～周六 08:30（UTC 周二～周六 00:30，对应美股夏令时 EDT 盘后维护兜底补刷）
+    - cron: '30 0 * * 2-6'
+    # 北京时间周二～周六 06:00（UTC 周一～周五 22:00，对应美股冬令时 EST 收盘后 1 小时）
     - cron: '0 22 * * 1-5'
+    # 北京时间周二～周六 09:30（UTC 周二～周六 01:30，对应美股冬令时 EST 盘后维护兜底补刷）
+    - cron: '30 1 * * 2-6'
   workflow_dispatch:
 
 permissions:
@@ -26,9 +30,9 @@ jobs:
           NY_TZ=$(TZ=America/New_York date +%Z)
           CRON="${{ github.event.schedule }}"
           echo "Current NY timezone: $NY_TZ, cron: $CRON"
-          if [ "$CRON" = "0 21 * * 1-5" ] && [ "$NY_TZ" = "EDT" ]; then
+          if [ "$NY_TZ" = "EDT" ] && { [ "$CRON" = "0 21 * * 1-5" ] || [ "$CRON" = "30 0 * * 2-6" ]; }; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
-          elif [ "$CRON" = "0 22 * * 1-5" ] && [ "$NY_TZ" = "EST" ]; then
+          elif [ "$NY_TZ" = "EST" ] && { [ "$CRON" = "0 22 * * 1-5" ] || [ "$CRON" = "30 1 * * 2-6" ]; }; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Schedule does not match current US DST/EST season, skipping."
