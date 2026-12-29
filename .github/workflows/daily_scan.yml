@@ -1,0 +1,63 @@
+name: Daily Qullamaggie US Stock Scan
+
+on:
+  schedule:
+    # 北京时间周二～周六 05:00（UTC 21:00，对应美股夏令时 EDT 收盘后 1 小时）
+    - cron: '0 21 * * 1-5'
+    # 北京时间周二～周六 06:00（UTC 22:00，对应美股冬令时 EST 收盘后 1 小时）
+    - cron: '0 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check US DST/EST schedule
+        id: tz
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual trigger detected, running scan."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          NY_TZ=$(TZ=America/New_York date +%Z)
+          CRON="${{ github.event.schedule }}"
+          echo "Current NY timezone: $NY_TZ, cron: $CRON"
+          if [ "$CRON" = "0 21 * * 1-5" ] && [ "$NY_TZ" = "EDT" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CRON" = "0 22 * * 1-5" ] && [ "$NY_TZ" = "EST" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Schedule does not match current US DST/EST season, skipping."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.tz.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.tz.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run scanner
+        if: steps.tz.outputs.should_run == 'true'
+        run: python3 scanner.py --refresh
+
+      - name: Commit and push updated report
+        if: steps.tz.outputs.should_run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "自动更新美股选股报告 ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
+            git push
+          fi

@@ -177,6 +177,135 @@ SECTOR_ZH_MAP: Dict[str, str] = {
     "Miscellaneous": "综合/ETF",
 }
 
+POPULAR_ETF_CN_MAP: Dict[str, str] = {
+    "SPY": "标普500ETF-SPDR",
+    "QQQ": "纳指100ETF-Invesco",
+    "IWM": "罗素2000ETF-iShares",
+    "DIA": "道指ETF-SPDR",
+    "VOO": "标普500ETF-Vanguard",
+    "VTI": "全美股市ETF-Vanguard",
+    "IVV": "标普500ETF-iShares",
+    "QQQM": "纳指100迷你ETF",
+    "TQQQ": "3倍做多纳指100ETF",
+    "SQQQ": "3倍做空纳指100ETF",
+    "QLD": "2倍做多纳指100ETF",
+    "QID": "2倍做空纳指100ETF",
+    "SSO": "2倍做多标普500ETF",
+    "SDS": "2倍做空标普500ETF",
+    "SPXL": "3倍做多标普500ETF",
+    "SPXS": "3倍做空标普500ETF",
+    "UPRO": "3倍做多标普500",
+    "SPXU": "3倍做空标普500",
+    "SOXL": "3倍做多半导体ETF",
+    "SOXS": "3倍做空半导体ETF",
+    "SOXX": "半导体ETF-iShares",
+    "SMH": "芯片半导体ETF-VanEck",
+    "USD": "2倍做多半导体ETF",
+    "TSLL": "2倍做多特斯拉ETF",
+    "TSLQ": "2倍做空特斯拉ETF",
+    "TSLT": "2倍做多特斯拉",
+    "TSLS": "1倍做空特斯拉",
+    "TSLZ": "2倍做空特斯拉",
+    "NVDL": "2倍做多英伟达ETF",
+    "NVDX": "2倍做多英伟达",
+    "NVDS": "1.5倍做空英伟达",
+    "NVDQ": "2倍做空英伟达",
+    "CONL": "2倍做多CoinbaseETF",
+    "CONI": "2倍做空Coinbase",
+    "MSTU": "2倍做多MSTR",
+    "MSTX": "2倍做多MSTR",
+    "MSTZ": "2倍做空MSTR",
+    "PLTU": "2倍做多Palantir",
+    "PLTZ": "2倍做空Palantir",
+    "AMDL": "2倍做多AMD",
+    "METU": "2倍做多Meta",
+    "GGLL": "2倍做多谷歌",
+    "AMZU": "2倍做多亚马逊",
+    "MSFU": "2倍做多微软",
+    "AAPU": "2倍做多苹果",
+    "AVGU": "2倍做多博通",
+    "GLD": "黄金ETF-SPDR",
+    "IAU": "黄金ETF-iShares",
+    "UGL": "2倍做多黄金ETF",
+    "SLV": "白银ETF-iShares",
+    "AGQ": "2倍做多白银ETF",
+    "ZSL": "2倍做空白银ETF",
+    "GDX": "金矿ETF-VanEck",
+    "GDXJ": "小型金矿ETF",
+    "NUGT": "2倍做多金矿ETF",
+    "DUST": "2倍做空金矿ETF",
+    "USO": "原油ETF-USCF",
+    "UCO": "2倍做多原油ETF",
+    "SCO": "2倍做空原油ETF",
+    "BOIL": "2倍做多天然气ETF",
+    "KOLD": "2倍做空天然气ETF",
+    "TLT": "20年以上美债ETF",
+    "TMF": "3倍做多20年美债",
+    "TMV": "3倍做空20年美债",
+    "HYG": "高收益债ETF",
+    "SHV": "超短期美债ETF",
+    "SGOV": "0-3月美债ETF",
+    "IBIT": "贝莱德比特币现货ETF",
+    "FBTC": "富达比特币现货ETF",
+    "BITO": "比特币期货ETF",
+    "BITU": "2倍做多比特币ETF",
+    "SBIT": "2倍做空比特币ETF",
+    "BITX": "2倍做多比特币期货",
+    "ETHA": "贝莱德以太坊现货ETF",
+    "ETHU": "2倍做多以太坊ETF",
+    "ETHD": "2倍做空以太坊ETF",
+    "ARKK": "方舟创新ETF",
+    "KWEB": "中概互联ETF",
+    "FXI": "中国大盘股ETF",
+    "ASHR": "沪深300ETF-Xtrackers",
+    "YINN": "3倍做多富时中国",
+    "YANG": "3倍做空富时中国",
+    "CWEB": "2倍做多中概互联",
+    "EEM": "新兴市场ETF-iShares",
+    "EFA": "发达市场ETF-iShares",
+    "EWJ": "日本ETF-iShares",
+    "EWY": "韩国ETF-iShares",
+    "KORU": "3倍做多韩国ETF",
+    "XLF": "金融行业ETF",
+    "XLE": "能源行业ETF",
+    "XLK": "科技行业ETF",
+    "XLV": "医疗行业ETF",
+    "XLI": "工业行业ETF",
+    "XLP": "必需消费ETF",
+    "XLY": "可选消费ETF",
+    "XLU": "公用事业ETF",
+    "XLB": "原材料行业ETF",
+    "XLC": "通信服务ETF",
+    "XLRE": "房地产行业ETF",
+    "XBI": "生物科技ETF-SPDR",
+    "LABU": "3倍做多生物科技",
+    "LABD": "3倍做空生物科技",
+    "TNA": "3倍做多罗素2000",
+    "TZA": "3倍做空罗素2000",
+    "FNGU": "3倍做多FANG+",
+    "FNGD": "3倍做空FANG+",
+    "TECL": "3倍做多科技ETF",
+    "TECS": "3倍做空科技ETF",
+    "FAS": "3倍做多金融ETF",
+    "FAZ": "3倍做空金融ETF",
+    "UVXY": "1.5倍做多恐慌指数",
+    "UVIX": "2倍做多恐慌指数",
+    "SVXY": "0.5倍做空恐慌指数",
+    "SCHD": "高股息美股ETF",
+    "JEPI": "摩根大通备兑收益ETF",
+    "JEPQ": "纳指备兑收益ETF",
+    "IGV": "软件科技ETF-iShares",
+    "SMCX": "2倍做多超微电脑",
+    "MUU": "2倍做多美光科技",
+    "IONX": "2倍做多IonQ",
+    "RGTU": "2倍做多Rigetti",
+    "QBTX": "2倍做多QBTS",
+    "SH": "1倍做空标普500",
+    "PSQ": "1倍做空纳指100",
+    "RWM": "1倍做空罗素2000",
+    "DOG": "1倍做空道指",
+}
+
 
 def safe_float(val: Any) -> Optional[float]:
     """安全将值转为有限浮点数，None/NaN/Inf/异常统一返回 None"""
@@ -898,10 +1027,253 @@ def evaluate_surfing_setup(
     return False, None, ""
 
 
-def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
+def fetch_us_cn_names_bulk(force_refresh: bool = False) -> Dict[str, Tuple[str, str]]:
+    """批量拉取全美股东方财富中文简称与细分行业（带北京时间当日缓存与容错）"""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    today_str = datetime.datetime.now(BJ_TZ).strftime("%Y-%m-%d")
+    cache_path = os.path.join(CACHE_DIR, f"us_cn_names_{today_str}.json")
+
+    if not force_refresh and os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            if isinstance(cached, dict) and cached:
+                out_cached: Dict[str, Tuple[str, str]] = {}
+                for k, v in cached.items():
+                    if isinstance(v, (list, tuple)) and len(v) >= 2:
+                        out_cached[str(k).upper()] = (str(v[0] or ""), str(v[1] or ""))
+                print(f"      检测到全美股中文名缓存：{os.path.basename(cache_path)}（{len(out_cached)} 条）")
+                return out_cached
+        except Exception:
+            pass
+
+    base_url = (
+        "https://datacenter.eastmoney.com/securities/api/data/v1/get?"
+        "reportName=RPT_USF10_INFO_ORGPROFILE&"
+        "columns=SECURITY_CODE,SECURITY_NAME_ABBR,BELONG_INDUSTRY&pageSize=500&pageNumber="
+    )
+
+    def fetch_page(pn: int) -> Tuple[List[Dict[str, Any]], int]:
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(f"{base_url}{pn}", headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    data = json.loads(resp.read().decode("utf-8-sig", errors="ignore"))
+                res = data.get("result") or {}
+                return (res.get("data") or []), int(res.get("pages") or 1)
+            except Exception:
+                if attempt < 2:
+                    time.sleep(0.6 if attempt == 0 else 1.5)
+        return [], 0
+
+    try:
+        t0 = time.time()
+        first_rows, total_pages = fetch_page(1)
+        if not first_rows:
+            print("[警告] 全美股中文名批量接口未返回数据，将仅使用内置 ETF 词典与入选中文资料。")
+            return {}
+
+        all_rows: List[Dict[str, Any]] = list(first_rows)
+        if total_pages > 1:
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                futs = [ex.submit(fetch_page, pn) for pn in range(2, total_pages + 1)]
+                for fut in as_completed(futs):
+                    try:
+                        rows, _ = fut.result()
+                        if rows:
+                            all_rows.extend(rows)
+                    except Exception:
+                        pass
+
+        result: Dict[str, Tuple[str, str]] = {}
+        for r in all_rows:
+            sym = str(r.get("SECURITY_CODE") or "").upper().strip()
+            if not sym:
+                continue
+            abbr = str(r.get("SECURITY_NAME_ABBR") or "").strip()
+            ind = str(r.get("BELONG_INDUSTRY") or "").strip()
+            if not abbr and not ind:
+                continue
+            prev = result.get(sym)
+            if prev is None:
+                result[sym] = (abbr, ind)
+            else:
+                prev_abbr, prev_ind = prev
+                new_abbr = abbr if (has_cjk(abbr) and not has_cjk(prev_abbr)) else (prev_abbr or abbr)
+                new_ind = ind if (has_cjk(ind) and not has_cjk(prev_ind)) else (prev_ind or ind)
+                result[sym] = (new_abbr, new_ind)
+
+        print(f"      全美股中文名同步完成：{len(result)} 条（{total_pages} 页，耗时 {time.time() - t0:.1f}s）")
+        try:
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump({k: [v[0], v[1]] for k, v in result.items()}, f, ensure_ascii=False)
+        except Exception as exc:
+            print(f"[警告] 写入全美股中文名缓存失败：{exc}")
+        return result
+    except Exception as exc:
+        print(f"[警告] 批量拉取全美股中文名失败：{exc}")
+        return {}
+
+
+def fetch_full_us_catalog(
+    min_price: float,
+    min_avg_vol: float,
+    min_dollar_vol: float,
+    cn_name_map: Dict[str, Tuple[str, str]],
+    screened_profiles: Dict[str, Dict[str, Any]],
+) -> List[List[Any]]:
+    """拉取 NASDAQ / NYSE / AMEX 全部美股与 ETF 紧凑目录（供前端全量搜索）"""
+    ex_map = {"NASDAQ": 0, "NYSE": 1, "AMEX": 2}
+    columns = [
+        "name", "description", "close", "change", "volume",
+        "average_volume_30d_calc", "Value.Traded", "market_cap_basic",
+        "type", "sector", "Perf.1M", "Perf.3M", "Perf.6M",
+        "SMA50", "EMA10", "EMA20", "ATR", "aum",
+    ]
+    raw_items: List[Dict[str, Any]] = []
+    start = 0
+    step = 5000
+    total_count = None
+    try:
+        while True:
+            end = start + (7000 if start == 5000 else step)
+            payload = {
+                "filter": [
+                    {"left": "type", "operation": "in_range", "right": ["stock", "dr", "fund"]},
+                    {"left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]},
+                    {"left": "close", "operation": "greater", "right": 0},
+                ],
+                "options": {"lang": "en"},
+                "markets": ["america"],
+                "symbols": {"query": {"types": []}, "tickers": []},
+                "columns": columns,
+                "sort": {"sortBy": "Value.Traded", "sortOrder": "desc"},
+                "range": [start, end],
+            }
+            resp = http_post_json("https://scanner.tradingview.com/america/scan", payload, timeout=30)
+            batch = resp.get("data") or []
+            if total_count is None:
+                total_count = int(resp.get("totalCount") or 0)
+            raw_items.extend(batch)
+            if not batch or end >= total_count or len(raw_items) >= 20000:
+                break
+            start = end
+    except Exception as exc:
+        print(f"[警告] 获取全美股搜索目录失败：{exc}")
+        return []
+
+    seen: Set[str] = set()
+    catalog: List[List[Any]] = []
+    for item in raw_items:
+        d = item.get("d") or []
+        if len(d) < 18:
+            continue
+        sym = str(d[0] or "").upper().strip()
+        if not sym or sym in seen:
+            continue
+        seen.add(sym)
+
+        ex_name = str(item.get("s") or "").split(":")[0].upper()
+        ex_idx = ex_map.get(ex_name, 0)
+        en_name = str(d[1] or "").strip()
+        close = safe_float(d[2])
+        chg = safe_float(d[3])
+        avg_vol = safe_float(d[5])
+        dv = safe_float(d[6]) or 0.0
+        mcap = safe_float(d[7])
+        asset_type = str(d[8] or "")
+        sector_en = str(d[9] or "")
+        p1m = safe_float(d[10])
+        p3m = safe_float(d[11])
+        p6m = safe_float(d[12])
+        sma50 = safe_float(d[13])
+        ema10 = safe_float(d[14])
+        ema20 = safe_float(d[15])
+        atr = safe_float(d[16])
+        aum = safe_float(d[17])
+
+        is_fund = (asset_type == "fund")
+        cap = mcap if (mcap is not None and mcap > 0) else (aum if (is_fund and aum is not None and aum > 0) else None)
+        lev_tag = detect_leverage_tag(sym, en_name, asset_type)
+        inv_etf = is_inverse_etf(lev_tag)
+
+        # 中文名优先级：精选中文资料 > 批量东方财富中文名 > 内置热门 ETF 词典
+        sp = screened_profiles.get(sym) or {}
+        sp_cn = str(sp.get("cn_abbr") or "").strip()
+        sp_ind = str(sp.get("cn_industry") or "").strip()
+        bulk_pair = cn_name_map.get(sym) or ("", "")
+        bulk_cn, bulk_ind = bulk_pair[0], bulk_pair[1]
+
+        cn_name = ""
+        if sp_cn and has_cjk(sp_cn):
+            cn_name = sp_cn
+        elif bulk_cn and has_cjk(bulk_cn):
+            cn_name = bulk_cn
+        elif sym in POPULAR_ETF_CN_MAP:
+            cn_name = POPULAR_ETF_CN_MAP[sym]
+
+        sec_zh = ""
+        if sp_ind and has_cjk(sp_ind):
+            sec_zh = sp_ind
+        elif bulk_ind and has_cjk(bulk_ind):
+            sec_zh = bulk_ind
+        else:
+            sec_zh = SECTOR_ZH_MAP.get(sector_en, "美股ETF" if is_fund else "")
+
+        above_sma50 = bool(close is not None and sma50 is not None and close > sma50)
+        bull_stack = bool(
+            close is not None and ema10 is not None and ema20 is not None and sma50 is not None
+            and close > ema10 > ema20 > sma50
+        )
+        pass_liq = bool(
+            close is not None and close >= min_price
+            and avg_vol is not None and avg_vol >= min_avg_vol
+            and dv >= min_dollar_vol
+        )
+        flags = (
+            (1 if is_fund else 0)
+            | (2 if above_sma50 else 0)
+            | (4 if bull_stack else 0)
+            | (8 if (lev_tag and not inv_etf) else 0)
+            | (16 if inv_etf else 0)
+            | (32 if pass_liq else 0)
+        )
+
+        atr_p = round(atr / close * 100.0, 1) if (atr is not None and close is not None and close > 0) else None
+        dv_k = int(round(dv / 1000.0)) if dv > 0 else 0
+        cap_m = int(round(cap / 1e6)) if (cap is not None and cap > 0) else 0
+
+        catalog.append([
+            sym,
+            ex_idx,
+            en_name,
+            cn_name,
+            round(close, 3) if close is not None else None,
+            round(chg, 2) if chg is not None else None,
+            dv_k,
+            cap_m,
+            flags,
+            sec_zh,
+            round(p1m, 1) if p1m is not None else None,
+            round(p3m, 1) if p3m is not None else None,
+            round(p6m, 1) if p6m is not None else None,
+            atr_p,
+            lev_tag,
+        ])
+
+    cn_hits = sum(1 for row in catalog if row[3])
+    print(f"      全美股搜索目录构建完成：共 {len(catalog)} 只（中文名覆盖 {cn_hits} 只）")
+    return catalog
+
+
+def build_html_report(
+    meta: Dict[str, Any],
+    items: List[Dict[str, Any]],
+    catalog: Optional[List[List[Any]]] = None,
+) -> str:
     """生成单文件自包含、原版黑底看盘风、手机与电脑自适应中文 HTML 报告"""
     payload_json = json.dumps(
-        {"meta": meta, "items": items},
+        {"meta": meta, "items": items, "catalog": catalog or []},
         ensure_ascii=False,
         separators=(",", ":"),
         allow_nan=False,
@@ -1052,6 +1424,55 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
   .stat-num { font-size: 18px; font-weight: 800; line-height: 1.2; color: #fff; }
   .stat-lbl { font-size: 11px; color: #b8c7da; margin-top: 2px; }
 
+  .hours-bar {
+    margin-top: 10px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .hours-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #dbeafe;
+  }
+  .hours-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+    background: rgba(59,130,246,0.22); border: 1px solid rgba(96,165,250,0.45); color: #bfdbfe;
+  }
+  .hours-pill.open { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.55); color: #a7f3d0; }
+  .hours-pill.ext { background: rgba(245,158,11,0.22); border-color: rgba(251,191,36,0.5); color: #fde68a; }
+  .hours-pill.closed { background: rgba(148,163,184,0.2); border-color: rgba(148,163,184,0.38); color: #cbd5e1; }
+  .hours-clocks { margin-left: auto; font-size: 11.5px; color: #cbd5e1; }
+  .hours-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hours-item {
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(11,17,25,0.42);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .hours-item.active {
+    border-color: rgba(52,211,153,0.62);
+    background: rgba(16,185,129,0.12);
+    color: #e2e8f0;
+  }
+  .hours-item-title { font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 6px; margin-bottom: 2px; flex-wrap: wrap; }
+  .hours-now-tag {
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: #10b981; color: #052e16;
+  }
+  .hours-note { font-size: 11px; color: #9eb3cc; }
+
   .sticky-bar {
     position: sticky;
     top: 0;
@@ -1105,7 +1526,29 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     height: 30px; border: 1px solid var(--border); border-radius: 8px;
     padding: 0 9px; font-size: 12px; background: var(--card); color: var(--text);
   }
-  .search-input { width: 145px; margin-left: auto; }
+  .search-input { width: 235px; margin-left: auto; }
+
+  .catalog-wrap { margin-top: 18px; display: none; }
+  .catalog-wrap.show { display: block; }
+  .catalog-head {
+    font-size: 13px; font-weight: 800; color: var(--text);
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 4px solid #3b82f6; border-radius: 10px;
+    padding: 9px 12px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .catalog-head .sub { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+  .catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .cat-card.is-in-list { border-color: rgba(16,185,129,0.55); }
+  .cat-card.is-leveraged { border-color: rgba(239,68,68,0.65); }
+  .cat-ex {
+    font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px;
+    background: var(--chip-bg); border: 1px solid var(--border); color: var(--muted);
+  }
 
   .main { max-width: 1320px; margin: 12px auto 30px; padding: 0 12px; }
   .result-tip {
@@ -1327,7 +1770,8 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
   }
 
   @media (max-width: 820px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid, .catalog-grid, .hours-grid { grid-template-columns: 1fr; }
+    .hours-clocks { margin-left: 0; width: 100%; }
     .stats-grid { grid-template-columns: repeat(3, 1fr); }
     .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .title { font-size: 17px; }
@@ -1350,6 +1794,7 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
       </div>
     </div>
     <div class="relax-tip" id="relaxTip"></div>
+    <div class="hours-bar" id="hoursBar"></div>
     <div class="stats-grid" id="statsGrid"></div>
   </div>
 </header>
@@ -1372,7 +1817,7 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
         <option value="market_cap_desc">排序：总市值 从大到小</option>
         <option value="market_cap_asc">排序：总市值 从小到大</option>
       </select>
-      <input class="search-input" id="searchInput" type="search" placeholder="搜代码/中文名/行业">
+      <input class="search-input" id="searchInput" type="search" placeholder="搜全美股/币安股票（代码/中文名/行业）">
     </div>
   </div>
 </div>
@@ -1390,6 +1835,10 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     <span>操作技巧：点击任意 K 线图可全屏放大，电脑端用键盘 <strong>← / → / 空格键</strong> 极速连翻挑图！</span>
   </div>
   <div class="grid" id="cardsGrid"></div>
+  <section class="catalog-wrap" id="catalogSearchWrap">
+    <div class="catalog-head" id="catalogSearchHead"></div>
+    <div class="catalog-grid" id="catalogSearchGrid"></div>
+  </section>
 </main>
 
 <footer class="footer">
@@ -1397,7 +1846,8 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     <strong>Qullamaggie 原版选股规则说明：</strong><br>
     1. 本报告严格复刻瑞典传奇交易员 Kristjan Kullamägi（Qullamaggie）的纯做多海选逻辑：<strong>1M / 3M / 6M 涨幅排名前 3%</strong> + <strong>ADR%(20日) ≥ 4%</strong> + <strong>站稳 50 日均线</strong> + 高流动性（成交额≥$2,000万且日均≥50万股）。<br>
     2. 均线图例：<span style="color:#f59e0b;font-weight:700;">金黄 EMA10</span> · <span style="color:#38bdf8;font-weight:700;">亮蓝 EMA20</span> · <span style="color:#a855f7;font-weight:700;">紫色 SMA50</span> · 橙色虚线为蓄势标的的近期<strong>突破关注高点</strong>。<br>
-    3. 本报告是生成时刻的日线快照（波段交易每天美股收盘后看一次即可），盘中实时价格请点击卡片下的「TradingView 实时K线」。所有筛选仅供参考，不构成投资建议，下单前请留意财报日并严格止损。
+    3. <strong>全美股搜索：</strong>顶部搜索框支持检索全美股/币安股票库（NASDAQ / NYSE / AMEX，含未入选 Qullamaggie 榜单的标的及未入选原因），可直接一键跳转 TradingView 实时 K 线与东方财富中文资料。<br>
+    4. 本报告由 GitHub Actions 云端每日自动刷新（自动适配夏令时北京时间 05:00 / 冬令时北京时间 06:00）；波段交易每天美股收盘后看一次即可，盘中实时价格请点击「TradingView 实时K线」。所有筛选仅供参考，不构成投资建议，下单前请留意财报日并严格止损。
   </div>
 </footer>
 
@@ -1454,6 +1904,10 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
   var raw = JSON.parse(document.getElementById("REPORT_DATA").textContent);
   var META = raw.meta || {};
   var ITEMS = raw.items || [];
+  var CATALOG = Array.isArray(raw.catalog) ? raw.catalog : [];
+  var EX_NAMES = ["NASDAQ", "NYSE", "AMEX"];
+  var ITEM_BY_SYM = {};
+  for (var ii = 0; ii < ITEMS.length; ii++) { ITEM_BY_SYM[ITEMS[ii].symbol] = ITEMS[ii]; }
   var FAV_KEY = "qullamaggie_favs_" + (META.latest_bar_date || "default");
 
   function loadFavs() {
@@ -1607,10 +2061,95 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
       '<button class="act-btn detail-btn" type="button" data-sym="' + esc(it.symbol) + '"' + s + '>🏢 公司中文详情</button>';
   }
 
+  function getNyClockInfo(nowDate) {
+    var d = nowDate || new Date();
+    var nyParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      weekday: "short", hour12: false
+    }).formatToParts(d);
+    var map = {};
+    for (var i = 0; i < nyParts.length; i++) { map[nyParts[i].type] = nyParts[i].value; }
+    var h = parseInt(map.hour, 10);
+    if (h === 24) h = 0;
+    var m = parseInt(map.minute, 10);
+    var nyAsUtc = Date.UTC(
+      parseInt(map.year, 10),
+      parseInt(map.month, 10) - 1,
+      parseInt(map.day, 10),
+      h, m, parseInt(map.second, 10)
+    );
+    var offsetHours = Math.round((nyAsUtc - d.getTime()) / 3600000);
+    var isDst = (offsetHours === -4);
+    var wd = map.weekday || "";
+    var isWeekend = (wd === "Sat" || wd === "Sun");
+    var mins = h * 60 + m;
+
+    var statusText = "休市（等待开盘）";
+    var statusCls = "closed";
+    if (isWeekend) {
+      statusText = "休市（周末）";
+    } else if (mins >= 240 && mins < 570) {
+      statusText = "盘前交易中";
+      statusCls = "ext";
+    } else if (mins >= 570 && mins < 960) {
+      statusText = "🟢 美股盘中交易中";
+      statusCls = "open";
+    } else if (mins >= 960 && mins < 1200) {
+      statusText = "盘后交易中";
+      statusCls = "ext";
+    }
+
+    var bjParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Shanghai",
+      month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(d);
+    var bmap = {};
+    for (var j = 0; j < bjParts.length; j++) { bmap[bjParts[j].type] = bjParts[j].value; }
+    var bh = bmap.hour === "24" ? "00" : bmap.hour;
+    var nyStr = map.month + "-" + map.day + " " + (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
+    var bjStr = bmap.month + "-" + bmap.day + " " + bh + ":" + bmap.minute;
+    return {
+      isDst: isDst,
+      statusText: statusText,
+      statusCls: statusCls,
+      nyStr: nyStr,
+      bjStr: bjStr
+    };
+  }
+
+  function renderTradingHours() {
+    var box = document.getElementById("hoursBar");
+    if (!box) return;
+    var info = getNyClockInfo(new Date());
+    var tzBadge = info.isDst ? "☀️ 当前：夏令时 (EDT)" : "❄️ 当前：冬令时 (EST)";
+    var refreshTxt = info.isDst ? "每日 05:00 自动刷新" : "每日 06:00 自动刷新";
+    box.innerHTML =
+      '<div class="hours-head">' +
+        '<span class="hours-pill">' + tzBadge + '</span>' +
+        '<span class="hours-pill ' + info.statusCls + '">' + info.statusText + '</span>' +
+        '<span class="hours-pill" style="background:rgba(168,85,247,0.2);border-color:rgba(192,132,252,0.45);color:#e9d5ff;">🔄 ' + refreshTxt + '</span>' +
+        '<span class="hours-clocks">美东 ' + info.nyStr + ' ｜ 北京 ' + info.bjStr + '</span>' +
+      '</div>' +
+      '<div class="hours-grid">' +
+        '<div class="hours-item' + (info.isDst ? ' active' : '') + '">' +
+          '<div class="hours-item-title">☀️ 夏令时（3月第2个周日～11月第1个周日）' + (info.isDst ? '<span class="hours-now-tag">当前生效</span>' : '') + '</div>' +
+          '<div>盘前 16:00–21:30 ｜ <strong>盘中 21:30–次日04:00</strong> ｜ 盘后 04:00–08:00 ｜ 云端 05:00 刷新</div>' +
+        '</div>' +
+        '<div class="hours-item' + (!info.isDst ? ' active' : '') + '">' +
+          '<div class="hours-item-title">❄️ 冬令时（11月第1个周日～次年3月第2个周日）' + (!info.isDst ? '<span class="hours-now-tag">当前生效</span>' : '') + '</div>' +
+          '<div>盘前 17:00–22:30 ｜ <strong>盘中 22:30–次日05:00</strong> ｜ 盘后 05:00–09:00 ｜ 云端 06:00 刷新</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hours-note">上述均为北京时间；币安「真实美股」跟随美股交易时段，链上代币化美股支持 7×24 小时交易。</div>';
+  }
+
   function renderHeader() {
     document.getElementById("metaLine").textContent =
       "生成时间：" + (META.scan_time_bj || "") +
       " ｜ 美股最新交易日：" + (META.latest_bar_date || "-") +
+      " ｜ 全库可搜：" + (CATALOG.length || META.catalog_count || ITEMS.length) + " 只" +
       " ｜ ADR%门槛：≥" + (META.effective_min_adr || 4) + "%" +
       " ｜ 日成交额：≥" + fmtMoney(META.min_dollar_vol || 20000000);
 
@@ -1873,17 +2412,198 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
     return { padL: padL, plotW: plotW, step: step, n: n };
   }
 
+  function searchCatalog(qUpper, excludeSet) {
+    if (!qUpper || !CATALOG.length) return { total: 0, rows: [] };
+    var matched = [];
+    for (var i = 0; i < CATALOG.length; i++) {
+      var r = CATALOG[i];
+      var sym = String(r[0] || "").toUpperCase();
+      if (!sym || excludeSet[sym]) continue;
+      var en = String(r[2] || "").toUpperCase();
+      var cn = String(r[3] || "").toUpperCase();
+      var sec = String(r[9] || "").toUpperCase();
+      var tier = -1;
+      if (sym === qUpper) tier = 0;
+      else if (sym.indexOf(qUpper) === 0) tier = 1;
+      else if (cn && cn.indexOf(qUpper) !== -1) tier = 2;
+      else if (en.indexOf(qUpper) !== -1 || sec.indexOf(qUpper) !== -1 || sym.indexOf(qUpper) !== -1) tier = 3;
+      if (tier >= 0) matched.push({ tier: tier, row: r });
+    }
+    matched.sort(function(a, b) {
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      return (b.row[6] || 0) - (a.row[6] || 0);
+    });
+    var rows = [];
+    for (var j = 0; j < Math.min(40, matched.length); j++) rows.push(matched[j].row);
+    return { total: matched.length, rows: rows };
+  }
+
+  function renderCatalogResults(qUpper, shownSet) {
+    var wrap = document.getElementById("catalogSearchWrap");
+    var head = document.getElementById("catalogSearchHead");
+    var grid = document.getElementById("catalogSearchGrid");
+    if (!wrap || !head || !grid) return 0;
+
+    if (!qUpper) {
+      wrap.classList.remove("show");
+      head.innerHTML = "";
+      grid.innerHTML = "";
+      return 0;
+    }
+
+    var res = searchCatalog(qUpper, shownSet);
+    if (!res.total) {
+      wrap.classList.remove("show");
+      head.innerHTML = "";
+      grid.innerHTML = "";
+      return 0;
+    }
+
+    wrap.classList.add("show");
+    var limitNote = res.total > res.rows.length ? ("，按成交额展示前 " + res.rows.length + " 只") : "";
+    head.innerHTML =
+      '<span>🔎 全美股 / 币安股票库搜索结果（共匹配 ' + res.total + ' 只' + limitNote + '）</span>' +
+      '<span class="sub">全库共收录 ' + CATALOG.length + ' 只 NASDAQ / NYSE / AMEX 股票与 ETF</span>';
+
+    var effAdr = META.effective_min_adr || 4.0;
+    grid.innerHTML = res.rows.map(function(r) {
+      var sym = r[0];
+      var ex = EX_NAMES[r[1]] || "NASDAQ";
+      var en = r[2] || "";
+      var cn = r[3] || "";
+      var close = r[4];
+      var chg = r[5];
+      var dv = (r[6] || 0) * 1000;
+      var cap = (r[7] || 0) * 1e6;
+      var flags = r[8] || 0;
+      var secZh = r[9] || "";
+      var p1m = r[10], p3m = r[11], p6m = r[12];
+      var atrP = r[13];
+      var levTag = r[14] || "";
+
+      var isFund = (flags & 1) !== 0;
+      var aboveSma50 = (flags & 2) !== 0;
+      var bullStack = (flags & 4) !== 0;
+      var isLevLong = (flags & 8) !== 0;
+      var isInv = (flags & 16) !== 0;
+      var passLiq = (flags & 32) !== 0;
+      var inScreened = !!ITEM_BY_SYM[sym];
+
+      var nameDisp = (cn && hasCjk(cn) && cn !== en) ? (en ? (cn + " · " + en) : cn) : (en || cn || sym);
+      var chgCls = (chg || 0) >= 0 ? "up" : "down";
+      var chgTxt = (chg === null || chg === undefined) ? "-" : (((chg >= 0 ? "+" : "") + Number(chg).toFixed(2) + "%"));
+
+      var tags = [];
+      if (inScreened) {
+        tags.push('<span class="tag tag-green">✅ 已入选今日原版全榜（被当前标签/开关隐藏）</span>');
+      } else {
+        var reasons = [];
+        if (isInv) reasons.push("反向做空ETF");
+        if (!passLiq) reasons.push("未达流动性/股价门槛");
+        if (!aboveSma50) reasons.push("低于50日均线");
+        if (atrP !== null && atrP !== undefined && atrP < effAdr) reasons.push("波动偏低(ATR<" + effAdr + "%)");
+        if (!reasons.length) reasons.push("未进1M/3M/6M前3%");
+        tags.push('<span class="tag tag-gray">未入选原因：' + esc(reasons.join(" · ")) + '</span>');
+      }
+      if (levTag) tags.push('<span class="tag tag-red">🔴 ' + esc(levTag) + '</span>');
+      if (bullStack) tags.push('<span class="tag tag-green">✓ 多头排列</span>');
+      else if (aboveSma50) tags.push('<span class="tag tag-blue">✓ 站稳50日线</span>');
+      if (secZh) tags.push('<span class="tag tag-gray">' + esc(secZh) + '</span>');
+
+      var tvSym = encodeURIComponent(ex + ":" + sym);
+      var tvUrl = "https://cn.tradingview.com/chart/?symbol=" + tvSym;
+      var emUrl = "https://quote.eastmoney.com/us/" + encodeURIComponent(sym) + ".html";
+      var capLabel = isFund ? "基金规模" : "总市值";
+
+      var cardCls = "cat-card" + (inScreened ? " is-in-list" : "") + ((isLevLong || isInv) ? " is-leveraged" : "");
+      var switchBtn = inScreened
+        ? '<button class="act-btn gold cat-show-btn" type="button" data-sym="' + esc(sym) + '">切到原版全榜看K线</button>'
+        : '';
+
+      return '<article class="' + cardCls + '">' +
+        '<div class="card-head">' +
+          '<div>' +
+            '<div class="sym-line">' +
+              '<span class="sym">' + esc(sym) + '</span>' +
+              '<span class="cat-ex">' + esc(ex) + '</span>' +
+            '</div>' +
+            '<div class="comp-name">' + esc(nameDisp) + '</div>' +
+          '</div>' +
+          '<div class="price-box">' +
+            '<div class="price">' + (close !== null && close !== undefined ? ("$" + fmtPrice(close)) : "-") + '</div>' +
+            '<div class="chg ' + chgCls + '">' + chgTxt + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tags">' + tags.join("") + '</div>' +
+        '<div class="metrics">' +
+          '<div class="m-item"><span class="m-lbl">估算振幅(ATR%)</span><span class="m-val">' + (atrP !== null && atrP !== undefined ? (Number(atrP).toFixed(1) + "%") : "-") + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">1个月涨幅</span><span class="m-val ' + ((p1m || 0) >= 0 ? "up" : "down") + '">' + fmtPct(p1m) + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">3个月涨幅</span><span class="m-val ' + ((p3m || 0) >= 0 ? "up" : "down") + '">' + fmtPct(p3m) + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">6个月涨幅</span><span class="m-val ' + ((p6m || 0) >= 0 ? "up" : "down") + '">' + fmtPct(p6m) + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">美股日成交额</span><span class="m-val">' + fmtMoney(dv) + '</span></div>' +
+          '<div class="m-item"><span class="m-lbl">' + capLabel + '</span><span class="m-val">' + esc(fmtCap(cap)) + '</span></div>' +
+        '</div>' +
+        '<div class="action-bar">' +
+          switchBtn +
+          '<a class="act-btn tv" href="' + tvUrl + '" target="_blank" rel="noopener">📈 TradingView 实时K线</a>' +
+          '<button class="act-btn copy-btn" type="button" data-copy="' + esc(sym) + '">📋 复制代码</button>' +
+          '<a class="act-btn" href="' + emUrl + '" target="_blank" rel="noopener">📊 东方财富中文资料</a>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+
+    Array.prototype.forEach.call(grid.querySelectorAll(".copy-btn"), function(btn) {
+      btn.addEventListener("click", function() {
+        var sym = btn.getAttribute("data-copy");
+        copyText(sym, "已复制 " + sym + "，去币安搜索粘贴即可");
+      });
+    });
+    Array.prototype.forEach.call(grid.querySelectorAll(".cat-show-btn"), function(btn) {
+      btn.addEventListener("click", function() {
+        state.tab = "all";
+        state.onlyAdr6 = false; state.onlyBull = false; state.hideLev = false; state.hideBtc = false;
+        ["fltAdr6", "fltBull", "fltNoLev", "fltNoBtc"].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.checked = false;
+        });
+        ["chipAdr6", "chipBull", "chipNoLev", "chipNoBtc"].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.remove("on");
+        });
+        renderTabs();
+        renderCards();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+    return res.total;
+  }
+
   var currentList = [];
 
   function renderCards() {
     currentList = getFilteredItems();
     var grid = document.getElementById("cardsGrid");
-    document.getElementById("resultCount").textContent = "当前显示 " + currentList.length + " 只强势领头羊";
+    var qUpper = state.query.trim().toUpperCase();
+    var shownSet = {};
+    for (var si = 0; si < currentList.length; si++) { shownSet[currentList[si].symbol] = true; }
+    var catTotal = renderCatalogResults(qUpper, shownSet);
+
+    if (qUpper && !currentList.length && catTotal > 0) {
+      document.getElementById("resultCount").textContent =
+        "今日 Qullamaggie 精选榜 0 只命中，已在全美股库中找到 " + catTotal + " 只";
+      grid.innerHTML = "";
+      return;
+    }
+
+    document.getElementById("resultCount").textContent = "当前显示 " + currentList.length + " 只强势领头羊" +
+      (qUpper && catTotal > 0 ? ("（下方另附全美股库 " + catTotal + " 只结果）") : "");
 
     if (!currentList.length) {
       grid.innerHTML = '<div class="empty-state">' + (state.tab === "fav"
         ? "你还没有点 ⭐ 收藏任何股票。去「原版全榜」或全屏翻图时点一下 ☆ 就会收进这里！"
-        : "当前筛选条件下暂无符合要求的股票，可切换上方标签或放宽开关。") + '</div>';
+        : (qUpper
+          ? ("在今日精选榜和全美股库中均未找到与「" + esc(state.query.trim()) + "」匹配的股票。")
+          : "当前筛选条件下暂无符合要求的股票，可切换上方标签或放宽开关。")) + '</div>';
       return;
     }
 
@@ -2259,6 +2979,8 @@ def build_html_report(meta: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
 
   applyThemeAndColors();
   renderHeader();
+  renderTradingHours();
+  setInterval(renderTradingHours, 60000);
   renderTabs();
   renderCards();
 })();
@@ -2439,6 +3161,8 @@ def run_scan(
     for it in results:
         prof = cn_profiles.get(it["symbol"]) or {}
         cn_abbr = str(prof.get("cn_abbr") or "").strip()
+        if not cn_abbr and it["symbol"] in POPULAR_ETF_CN_MAP:
+            cn_abbr = POPULAR_ETF_CN_MAP[it["symbol"]]
         cn_org = str(prof.get("cn_org_name") or "").strip()
         cn_ind = str(prof.get("cn_industry") or "").strip()
         cn_prof = str(prof.get("cn_profile") or "").strip()
@@ -2454,6 +3178,16 @@ def run_scan(
         it["emp_num"] = prof.get("emp_num", "")
         it["country"] = str(prof.get("country") or "").strip()
 
+    print("[附加] 正在构建全美股/币安股票搜索目录（含中文名）...")
+    bulk_cn_map = fetch_us_cn_names_bulk(force_refresh=force_refresh)
+    full_catalog = fetch_full_us_catalog(
+        min_price=min_price,
+        min_avg_vol=min_avg_vol,
+        min_dollar_vol=min_dollar_vol,
+        cn_name_map=bulk_cn_map,
+        screened_profiles=cn_profiles,
+    )
+
     scan_time_bj = datetime.datetime.now(BJ_TZ).strftime("%Y-%m-%d %H:%M")
 
     meta = {
@@ -2468,11 +3202,12 @@ def run_scan(
         "top_pct": top_pct,
         "excluded_inverse": excluded_inverse,
         "universe_count": len(universe),
+        "catalog_count": len(full_catalog),
         "total_hits": len(results),
         "markets": [qqq_light, spy_light],
     }
 
-    html = build_html_report(meta, results)
+    html = build_html_report(meta, results, catalog=full_catalog)
     for out_path in (OUTPUT_HTML, INDEX_HTML):
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(html)
@@ -2491,10 +3226,18 @@ def run_scan(
     print("=" * 62)
 
     if open_after:
-        subprocess.run(["open", OUTPUT_HTML], check=False)
+        if sys.platform == "win32" and hasattr(os, "startfile"):
+            os.startfile(OUTPUT_HTML)
+        else:
+            subprocess.run(["open", OUTPUT_HTML], check=False)
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="Qullamaggie 原版美股动量选股工具（纯做多）")
     parser.add_argument("--refresh", action="store_true", help="忽略今日缓存，强制重新拉取最新日线")
     parser.add_argument("--min-price", type=float, default=5.0, help="最低股价（美元），默认 5")

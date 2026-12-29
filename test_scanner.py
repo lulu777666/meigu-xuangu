@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -330,10 +331,22 @@ class TestHtmlReportAndJs(unittest.TestCase):
             cn_profile="ETF说明",
             score=70.0,
         )
-        html = scanner.build_html_report(meta, [item, etf_item])
+        sample_catalog = [
+            ["TEST", 0, "Test Corp", "测试科技", 151.2, 1.5, 100000, 4320, 38, "半导体产品", 25.0, 40.0, 80.0, 5.2, ""],
+            ["AAPL", 0, "Apple Inc.", "苹果", 240.5, -0.4, 8500000, 3600000, 34, "消费电子", 3.1, 8.2, 12.4, 1.8, ""],
+            ["SQQQ", 0, "ProShares UltraPro Short QQQ", "3倍做空纳指100ETF", 12.3, 1.1, 900000, 2100, 49, "美股ETF", -5.0, -10.0, -18.0, 4.5, "3倍反向做空ETF"],
+        ]
+        html = scanner.build_html_report(meta, [item, etf_item], catalog=sample_catalog)
         self.assertNotIn("\\$2,000万", html)
         self.assertIn("成交额≥$2,000万", html)
         self.assertIn("renderHeader();", html)
+        # 夏令时/冬令时交易时间与全美股搜索
+        self.assertIn('class="hours-bar"', html)
+        self.assertIn("renderTradingHours", html)
+        self.assertIn("夏令时", html)
+        self.assertIn("冬令时", html)
+        self.assertIn('id="catalogSearchWrap"', html)
+        self.assertIn("未入选原因", html)
         # 已移除距10EMA 与英文 Yahoo 链接
         self.assertNotIn("距10EMA", html)
         self.assertNotIn("finance.yahoo.com", html)
@@ -359,28 +372,31 @@ class TestHtmlReportAndJs(unittest.TestCase):
         self.assertEqual(parsed["items"][0]["symbol"], "TEST")
         self.assertEqual(parsed["items"][0]["cn_name"], "测试科技")
         self.assertEqual(parsed["items"][1]["is_fund"], True)
+        self.assertEqual(len(parsed["catalog"]), 3)
+        self.assertEqual(parsed["catalog"][1][0], "AAPL")
 
         scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
         self.assertEqual(len(scripts), 1)
-        which_node = subprocess.run(["which", "node"], capture_output=True, text=True)
-        if which_node.returncode == 0:
+        node_bin = shutil.which("node")
+        if node_bin:
             with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
                 tf.write(scripts[0])
                 tpath = tf.name
             try:
-                rc = subprocess.run(["node", "--check", tpath], capture_output=True, text=True)
+                rc = subprocess.run([node_bin, "--check", tpath], capture_output=True, text=True)
                 self.assertEqual(rc.returncode, 0, rc.stderr)
             finally:
                 os.unlink(tpath)
 
-            # 实际执行 JS 侧排序（缺失值垫底）、fmtCap、hasCjk 与序号重排验证
+            # 实际执行 JS 侧排序（缺失值垫底）、fmtCap、hasCjk、全美股搜索与序号重排验证
             js_test = r"""
 const assert = require("assert");
 const fmtCapMatch = SRC.match(/function fmtCap\(v\)\s*\{[\s\S]*?\n  \}/);
 const hasCjkMatch = SRC.match(/function hasCjk\(s\)\s*\{[\s\S]*?\n  \}/);
 const dispMatch = SRC.match(/function getDisplayCompName\(it\)\s*\{[\s\S]*?\n  \}/);
 const sortMatch = SRC.match(/list\.sort\(function\(a, b\)\s*\{[\s\S]*?\n    \}\);/);
-assert(fmtCapMatch && hasCjkMatch && dispMatch && sortMatch, "failed to extract JS helpers");
+const catSearchMatch = SRC.match(/function searchCatalog\(qUpper, excludeSet\)\s*\{[\s\S]*?\n  \}/);
+assert(fmtCapMatch && hasCjkMatch && dispMatch && sortMatch && catSearchMatch, "failed to extract JS helpers");
 eval(fmtCapMatch[0] + "\n" + hasCjkMatch[0] + "\n" + dispMatch[0]);
 assert.strictEqual(fmtCap(null), "暂无");
 assert.strictEqual(fmtCap(0), "暂无");
@@ -390,6 +406,20 @@ assert.strictEqual(fmtCap(4.32e9), "$43.2亿");
 assert.strictEqual(fmtCap(5.2e7), "$5200万");
 assert.strictEqual(getDisplayCompName({symbol:"NVDA", cn_name:"英伟达", name:"NVIDIA"}), "英伟达 · NVIDIA");
 assert.strictEqual(getDisplayCompName({symbol:"AGLT", cn_name:"Agility Robotics Inc", name:"Agility Robotics, Inc."}), "Agility Robotics, Inc.");
+
+const CATALOG = [
+  ["AAPL", 0, "Apple Inc.", "苹果", 240, 0.5, 9000000, 3600000, 34, "消费电子", 3, 8, 12, 1.8, ""],
+  ["AA", 1, "Alcoa Corp", "美国铝业", 40, 1.0, 200000, 9000, 34, "铝", 5, 10, 15, 3.5, ""],
+  ["TEST", 0, "Test Corp", "测试科技", 150, 1.5, 100000, 4320, 38, "半导体", 25, 40, 80, 5.2, ""],
+];
+eval(catSearchMatch[0]);
+const r1 = searchCatalog("AA", { TEST: true });
+assert.strictEqual(r1.total, 2);
+assert.strictEqual(r1.rows[0][0], "AA"); // 精确匹配优先
+assert.strictEqual(r1.rows[1][0], "AAPL"); // 前缀匹配其次
+const r2 = searchCatalog("苹果", {});
+assert.strictEqual(r2.total, 1);
+assert.strictEqual(r2.rows[0][0], "AAPL");
 
 function runSort(arr, sortKey) {
   const list = arr.slice();
@@ -410,7 +440,7 @@ assert.deepStrictEqual(runSort(sample, "score"), ["#1:MISS", "#2:ZERO", "#3:MID"
 console.log("JS_BEHAVIOR_OK");
 """
             node_run = subprocess.run(
-                ["node", "-e", "const SRC = " + json.dumps(scripts[0]) + ";\n" + js_test],
+                [node_bin, "-e", "const SRC = " + json.dumps(scripts[0]) + ";\n" + js_test],
                 capture_output=True, text=True
             )
             self.assertEqual(node_run.returncode, 0, node_run.stderr)
@@ -420,6 +450,8 @@ console.log("JS_BEHAVIOR_OK");
         bad_item = dict(item, adr_pct=math.nan)
         with self.assertRaises(ValueError):
             scanner.build_html_report(meta, [bad_item])
+        with self.assertRaises(ValueError):
+            scanner.build_html_report(meta, [item], catalog=[["BAD", 0, "X", "", math.nan, 0, 0, 0, 0, "", 0, 0, 0, 0, ""]])
 
 
 if __name__ == "__main__":
