@@ -19,7 +19,7 @@
 
 ## 自动与手动更新
 
-- **云端自动更新（已启用）**：通过 GitHub Actions（`.github/workflows/daily_scan.yml`）在电脑关机情况下也能每天自动刷新两次（收盘后首刷 + 盘后维护窗口兜底补刷）：
+- **云端自动更新（已启用 · 仅保留最新版网页，不堆积 Git 历史）**：通过 GitHub Actions（`.github/workflows/daily_scan.yml`）直接发布最新静态页面到 GitHub Pages（不再往仓库反复提交历史 `index.html`），电脑关机也能每天自动刷新两次：
   - 夏令时（EDT）：北京时间周二至周六 **05:00**（收盘后 1 小时）与 **08:30**（兜底补刷）
   - 冬令时（EST）：北京时间周二至周六 **06:00**（收盘后 1 小时）与 **09:30**（兜底补刷）
 - **云端手动触发**：可在 GitHub 仓库的 Actions 页面手动运行 `Daily Qullamaggie US Stock Scan`。

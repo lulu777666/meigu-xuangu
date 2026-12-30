@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 *.log
 美股日线箱体选股报告.html
+index.html
+_site/
